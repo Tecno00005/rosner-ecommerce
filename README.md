@@ -1,0 +1,99 @@
+# ROSNER E-COMMERCE — *Beyond the Ordinary*
+
+Loja **demonstrativa** da ROSNER Moda Masculina: streetwear premium **all black**, óculos, relógios, perfumes árabes e
+acessórios. Só front-end: sem banco de dados, sem backend, sem autenticação e sem gateway de pagamento.
+
+> ⚠️ **Tudo aqui é demonstração.** Produtos, preços, estoques, avaliações e dados comerciais são fictícios. Nenhuma
+> cobrança, nota fiscal ou envio é realizado e nenhum dado sai do navegador.
+
+## Como rodar
+
+```bash
+npm install
+npm run dev        # http://localhost:5173/rosner-ecommerce/
+```
+
+Outros comandos: `npm run build` (typecheck + build de produção), `npm run preview`, `npm run typecheck`.
+
+## Publicação (GitHub Pages)
+
+O site é publicado **somente pelo GitHub Pages**, em **https://tecno00005.github.io/rosner-ecommerce/**.
+
+- `vite.config.ts` define `base: '/rosner-ecommerce/'`; caminhos de imagens em código passam por `src/utils/asset.ts`
+  e o React Router usa o mesmo valor como `basename`.
+- O GitHub Pages não reescreve rotas. Por isso o build copia `index.html` para `404.html`: ao abrir direto
+  `/rosner-ecommerce/loja` (ou apertar F5), o app carrega e o React Router resolve a rota.
+- `.github/workflows/deploy.yml` roda `npm ci` + `npm run build` a cada push na `main` e publica a pasta `dist` com as
+  actions oficiais (`configure-pages`, `upload-pages-artifact`, `deploy-pages`).
+- Ative uma única vez em **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+### Dica para a apresentação
+
+O site respeita a opção **"reduzir movimento"** do sistema (acessibilidade). Muitos computadores Windows corporativos
+ou acessados por área de trabalho remota vêm com as animações desligadas. Para mostrar todas as animações nesses
+computadores, abra **`?motion=full`** no fim do endereço (ex.: `http://localhost:5173/rosner-ecommerce/?motion=full`) (vale para a sessão; `?motion=auto` volta ao padrão).
+
+## Identidade V2 — All Black Streetwear
+
+- **Logotipo oficial** (`public/brand/`): arte original sem redesenho. O fundo preto foi convertido em transparência
+  para o header e o rodapé (`rosner-logo.webp/png`, proporção 317:159 travada). O selo circular aparece na tela de
+  abertura (`rosner-badge*`), e os favicons e ícones de app são feitos a partir do símbolo **R** e do selo.
+- **Campanha principal** (`public/campaign/`): a foto enviada pela marca, otimizada em AVIF e WebP (480 a 1333px). Ela
+  carrega com prioridade, tem um placeholder borrado e marcações "Shop the look" (óculos e corrente).
+- **Paleta**: `#050505` · `#0B0B0B` · `#141414` · dourado `#C6A15B` / `#E4C98A` · branco `#F4F2EE` · cinza `#858585`
+  (`src/styles/tokens.css`).
+- **Tipografia**: Barlow Condensed (títulos condensados), Inter (interface) e Cormorant Garamond (acentos editoriais).
+- **Instagram oficial**: [@rosner_moda_masculina](https://www.instagram.com/rosner_moda_masculina/). Todos os links
+  abrem em nova aba e não há integração com a API: as fotos da seção vêm do próprio catálogo e da campanha.
+
+## Rotas
+
+| Rota | O que é |
+| --- | --- |
+| `/` | Home: hero da campanha, painel de marcas, categorias, *The Rosner Selection*, *New Drop*, manifesto, mais desejados, *Follow the Rosner* |
+| `/loja` | Vitrine com filtros e busca. Estado na URL: `?categoria=`, `?marca=`, `?q=`, `?min=&max=`, `?ordem=`, `?promo=1`, `?novidades=1` |
+| `/produto/:slug` | Detalhes do produto (galeria com zoom, variações, estoque fictício) |
+| `/favoritos` | Favoritos salvos no navegador |
+| `/checkout` | Finalização demonstrativa com validação |
+| `/pedido/:id` | Confirmação do pedido simulado |
+| `*` | 404 estilizado |
+
+## Funcionalidades
+
+- **Header**: logotipo oficial; transparente no topo, preto translúcido com blur ao rolar; indicador dourado que
+  desliza até a página ativa; busca com sugestões (tela cheia no mobile); contadores de favoritos e sacola.
+- **Tela de abertura** com o selo da marca na primeira visita da sessão. As animações do hero começam quando ela sai.
+- **Painel de marcas** em loop infinito real, com velocidade constante em qualquer tela, pausa no hover e botão de pausa.
+- **Catálogo** com 41 produtos em cards editoriais: selos NEW DROP / EXCLUSIVE, compra rápida minimalista e animação
+  da peça voando até a sacola. Inclui busca, filtros, faixa de preço, ordenação e transições suaves ao filtrar.
+- **Carrinho lateral** persistido em `localStorage` (sincroniza entre abas). A quantidade é limitada ao estoque fictício.
+- **Checkout** com máscaras, validação por campo, "SIMULAR PEDIDO", número de pedido fictício e confirmação.
+- **Transições entre páginas**: a página atual sai, a rolagem volta ao topo e a nova entra, com um filete dourado de progresso.
+- **Performance**: páginas secundárias em chunks separados (pré-carregados quando o navegador está ocioso), imagens
+  responsivas (AVIF/WebP), carregamento sob demanda, contexto do carrinho dividido para evitar re-renderizações.
+
+## Estrutura
+
+```
+public/
+  brand/         logotipo oficial, selo, favicons e ícones
+  campaign/      foto da campanha (AVIF/WebP)
+src/
+  config/        site.ts (nome, Instagram, frete, navegação), campaign.ts (hero e "shop the look")
+  data/          products.ts, categories.ts, brands.ts, images.ts
+  context/       Cart (estado + ações), Favorites, Toast, UI, FlyToCart
+  hooks/         useShopFilters, useScrolled, useEscape, ...
+  utils/         format, validators, products, storage, intro (tela de abertura), motionPref
+  components/    layout/*, home/*, ProductCard, ProductGrid, Filters, ProductDetails, CartDrawer,
+                 Checkout, OrderConfirmation, FeaturedProducts, ToastNotifications, ui/*
+  pages/         Home, Shop, Product, Favorites, Checkout, Order, NotFound
+  styles/        tokens.css, base.css, ui.css, header.css, hero.css, sections.css, products.css,
+                 filters.css, pdp.css, cart.css, checkout.css, footer.css, toast.css
+```
+
+## Notas
+
+- **Fotos do catálogo**: vêm do Unsplash (CDN público) e precisam de internet. Elas foram auditadas para corresponder
+  ao produto anunciado e não exibir marcas de terceiros. Para trocar uma foto, edite `src/data/images.ts`.
+- **Regras demonstrativas** (frete grátis acima de R$ 599, até 6x, 5% no Pix) ficam em `src/config/site.ts` e estão
+  sinalizadas como ilustrativas na interface.

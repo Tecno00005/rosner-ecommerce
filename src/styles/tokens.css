@@ -1,0 +1,64 @@
+:root {
+  /* Paleta ROSNER V2 — all black streetwear com dourado metálico estratégico */
+  --black: #050505; /* preto absoluto */
+  --black-2: #0b0b0b; /* preto secundário */
+  --black-3: #141414; /* preto elevado */
+  --black-4: #1c1c1c;
+  --gold: #c6a15b;
+  --gold-light: #e4c98a;
+  --gold-deep: #8c6c31;
+  --ice: #f4f2ee; /* branco quente */
+  --grey: #858585;
+  --grey-2: #5c5c5c;
+
+  --danger: #e0645c;
+  --success: #86bd8c;
+
+  /* Linhas e superfícies */
+  --line: rgba(198, 161, 91, 0.18);
+  --line-strong: rgba(198, 161, 91, 0.48);
+  --line-soft: rgba(244, 242, 238, 0.08);
+  --line-ghost: rgba(244, 242, 238, 0.05);
+
+  /* Dourado metálico */
+  --gold-grad: linear-gradient(135deg, #f0dba6 0%, #c6a15b 46%, #8c6c31 100%);
+  --gold-grad-text: linear-gradient(100deg, #f3e0b2 0%, #c6a15b 36%, #e4c98a 64%, #a8823f 100%);
+  --gold-sheen: linear-gradient(110deg, transparent 30%, rgba(255, 244, 214, 0.55) 50%, transparent 70%);
+
+  /* Tipografia */
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Cormorant Garamond', 'Cormorant', Georgia, 'Times New Roman', serif;
+  --font-impact: 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif;
+
+  /* Movimento */
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-fast: 200ms;
+  --t-med: 350ms;
+  --t-slow: 500ms;
+
+  /* Layout */
+  --header-h: 84px;
+  --header-h-scrolled: 68px;
+  --container-wide: 1480px;
+  --gutter: clamp(16px, 4vw, 56px);
+
+  --radius: 2px;
+  --radius-md: 4px;
+
+  --shadow-deep: 0 30px 80px -24px rgba(0, 0, 0, 0.9), 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+
+  /* Camadas */
+  --z-header: 60;
+  --z-backdrop: 70;
+  --z-drawer: 80;
+  --z-toast: 100;
+  --z-fly: 110;
+}
+
+@media (max-width: 1099px) {
+  :root {
+    --header-h: 72px;
+    --header-h-scrolled: 62px;
+  }
+}

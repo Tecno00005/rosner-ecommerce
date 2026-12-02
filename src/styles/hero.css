@@ -1,0 +1,686 @@
+/* ───────────── Hero — campanha All Black ───────────── */
+.hero {
+  --hero-top: clamp(44px, 6vh, 80px);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: max(100svh, 640px);
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--black);
+}
+
+.hero__glow {
+  position: absolute;
+  z-index: -5;
+  left: -24vw;
+  top: -18vw;
+  width: 72vw;
+  height: 72vw;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(198, 161, 91, 0.1), transparent 62%);
+}
+.hero__bgword {
+  display: none;
+}
+
+/* Mobile: foto em tela cheia atrás do texto */
+.hero__figure-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  will-change: transform;
+}
+.hero__figure {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  background: var(--black-2);
+}
+/* placeholder borrado enquanto a foto carrega (evita área vazia) */
+.hero__figure::before {
+  content: '';
+  position: absolute;
+  inset: -8%;
+  background: var(--lqip) center top / cover no-repeat;
+  filter: blur(22px) saturate(1.05);
+  transition: opacity 0.9s var(--ease);
+}
+.hero__figure.is-loaded::before {
+  opacity: 0;
+}
+.hero__picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-origin: 50% 28%;
+}
+.hero__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0%;
+  opacity: 0;
+  transition: opacity 0.9s var(--ease);
+}
+.hero__figure.is-loaded .hero__img {
+  opacity: 1;
+}
+.hero__figure-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(5, 5, 5, 0.5) 0%,
+    rgba(5, 5, 5, 0) 18%,
+    rgba(5, 5, 5, 0.25) 40%,
+    rgba(5, 5, 5, 0.86) 62%,
+    #050505 84%
+  );
+}
+.hero__hotspots,
+.hero__caption,
+.hero__frame,
+.hero__shade {
+  display: none;
+}
+
+.hero__content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: calc(var(--header-h) + 40px);
+  padding-bottom: clamp(60px, 10vh, 110px);
+}
+.hero__eyebrow {
+  margin-bottom: 6px;
+}
+
+.hero__title {
+  margin: 20px 0 6px;
+  font-family: var(--font-impact);
+  font-weight: 800;
+  font-size: clamp(3.3rem, 16vw, 6rem);
+  line-height: 0.88;
+  letter-spacing: -0.004em;
+  text-transform: uppercase;
+  text-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+.hero__line {
+  display: block;
+  overflow: hidden;
+  padding: 0.04em 0.12em 0.06em 0;
+  margin-right: -0.12em;
+}
+.hero__line-inner {
+  display: block;
+  will-change: transform;
+}
+.hero__line-inner--gold {
+  font-style: italic;
+  padding-right: 0.08em;
+  background: var(--gold-grad-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+}
+
+.hero__sub {
+  margin: 18px 0 30px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 5vw, 2rem);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: rgba(244, 242, 238, 0.9);
+}
+.hero__sub em {
+  color: var(--gold-light);
+}
+.hero__cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+}
+.hero__cta .btn {
+  flex: 1 1 auto;
+}
+
+.hero__facts {
+  display: flex;
+  gap: clamp(22px, 5vw, 56px);
+  margin-top: clamp(28px, 5vh, 56px);
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.hero__facts li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hero__facts strong {
+  font-family: var(--font-impact);
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--gold-light);
+  letter-spacing: 0.02em;
+}
+.hero__facts span {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--grey);
+}
+.hero__side,
+.hero__scroll {
+  display: none;
+}
+
+@media (max-width: 399px) {
+  .hero__facts span {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+  }
+  .hero__facts strong {
+    font-size: 1.7rem;
+  }
+}
+
+/* Desktop / tablet paisagem: foto inteira à direita, texto à esquerda */
+@media (min-width: 900px) {
+  .hero {
+    align-items: center;
+  }
+  .hero__bgword {
+    display: block;
+    position: absolute;
+    z-index: -6;
+    left: 30%;
+    bottom: -0.14em;
+    font-family: var(--font-impact);
+    font-weight: 800;
+    font-size: clamp(9rem, 19vw, 22rem);
+    line-height: 0.8;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(244, 242, 238, 0.07);
+    user-select: none;
+    pointer-events: none;
+  }
+  /*
+   * Geometria COMPARTILHADA: a foto e a camada de pontos "Look similar" ocupam exatamente a
+   * mesma caixa (as posições dos pontos são % da foto). A altura é limitada para a largura
+   * nunca passar de 52vw — em telas em retrato (ex.: 1024×1366) a foto não invade o texto.
+   */
+  .hero__figure-wrap,
+  .hero__hotspots {
+    position: absolute;
+    inset: auto;
+    top: var(--hero-top);
+    right: max(var(--gutter), calc((100vw - var(--container-wide)) / 2));
+    height: min(calc(100% - var(--hero-top)), calc(52vw * 2000 / 1333));
+    aspect-ratio: 1333 / 2000;
+  }
+  .hero__figure-wrap {
+    z-index: -3;
+  }
+  .hero__figure {
+    background: transparent;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%, #000 90%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, #000 8%, #000 74%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 30%, #000 90%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, #000 8%, #000 74%, transparent 100%);
+    mask-composite: intersect;
+  }
+  .hero__figure-shade {
+    background: radial-gradient(120% 70% at 70% 30%, transparent 40%, rgba(5, 5, 5, 0.35) 100%);
+  }
+  .hero__shade {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(5, 5, 5, 0.85) 0%, rgba(5, 5, 5, 0.35) 34%, transparent 56%),
+      linear-gradient(0deg, #050505 0%, transparent 18%);
+  }
+  .hero__frame {
+    display: block;
+    position: absolute;
+    left: -26px;
+    top: 14%;
+    bottom: 22%;
+    width: 1px;
+    background: linear-gradient(180deg, transparent, var(--gold) 30%, var(--gold) 70%, transparent);
+    opacity: 0.55;
+  }
+  .hero__frame::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    background: var(--gold-light);
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .hero__caption {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: absolute;
+    right: -30px;
+    top: 50%;
+    writing-mode: vertical-rl;
+    transform: translateY(-50%) rotate(180deg);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.42em;
+    text-transform: uppercase;
+    color: rgba(228, 201, 138, 0.75);
+  }
+  .hero__caption-line {
+    width: 1px;
+    height: 46px;
+    background: var(--line-strong);
+  }
+  .hero__content {
+    padding-top: calc(var(--header-h) + clamp(12px, 3vh, 40px));
+    padding-bottom: clamp(48px, 8vh, 96px);
+    /* a caixa do texto ocupa a largura toda: só links/botões capturam o ponteiro */
+    pointer-events: none;
+  }
+  .hero__content a,
+  .hero__content button {
+    pointer-events: auto;
+  }
+  .hero__title {
+    font-size: clamp(4.6rem, min(9.6vw, 15.5vh), 10rem);
+  }
+  .hero__sub {
+    font-size: clamp(1.5rem, 2.2vw, 2.2rem);
+  }
+  .hero__cta {
+    width: auto;
+  }
+  .hero__cta .btn {
+    flex: 0 0 auto;
+  }
+  .hero__facts {
+    margin-top: clamp(22px, 4.5vh, 56px);
+    padding-top: clamp(14px, 2.4vh, 22px);
+  }
+}
+
+@media (min-width: 900px) and (hover: hover) {
+  /* posição/tamanho vêm da regra compartilhada com .hero__figure-wrap (acima) */
+  .hero__hotspots {
+    display: block;
+    z-index: 2;
+    pointer-events: none;
+    will-change: transform;
+  }
+}
+
+@media (min-width: 1100px) {
+  .hero__side {
+    display: block;
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    writing-mode: vertical-rl;
+    transform: translateY(-50%) rotate(180deg);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5em;
+    text-transform: uppercase;
+    color: rgba(244, 242, 238, 0.32);
+  }
+  .hero__scroll {
+    position: absolute;
+    left: var(--gutter);
+    bottom: 32px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--grey);
+  }
+  .hero__scroll-line {
+    position: relative;
+    width: 56px;
+    height: 1px;
+    overflow: hidden;
+    background: var(--line-soft);
+  }
+  .hero__scroll-line::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gold);
+    animation: scroll-cue 2.4s var(--ease-in-out) infinite;
+  }
+}
+@media (min-width: 1100px) and (max-width: 1499px) {
+  .hero__side {
+    display: none;
+  }
+}
+@media (max-height: 840px) {
+  .hero__scroll {
+    display: none;
+  }
+}
+
+@keyframes scroll-cue {
+  0% {
+    transform: translateX(-100%);
+  }
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* ───────────── Look similar (pontos sobre a foto) ───────────── */
+.hotspot {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  pointer-events: auto;
+}
+.hotspot.is-open {
+  z-index: 1;
+}
+.hotspot__dot {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #0b0904;
+  background: var(--gold-grad);
+  box-shadow: 0 0 0 5px rgba(198, 161, 91, 0.22), 0 10px 24px rgba(0, 0, 0, 0.55);
+  transition: transform var(--t-med) var(--ease), box-shadow var(--t-med);
+}
+.hotspot__dot svg {
+  transition: transform var(--t-med) var(--ease);
+}
+.hotspot__dot::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px solid rgba(228, 201, 138, 0.7);
+  animation: hotspot-ping 2.6s var(--ease) infinite;
+}
+.hotspot:hover .hotspot__dot,
+.hotspot.is-open .hotspot__dot {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 7px rgba(198, 161, 91, 0.3), 0 10px 24px rgba(0, 0, 0, 0.55);
+}
+/* "+" vira "×" quando o cartão está fixado (clique) — o próximo clique fecha */
+.hotspot.is-pinned .hotspot__dot svg {
+  transform: rotate(45deg);
+}
+.hotspot__card {
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 268px;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: rgba(10, 10, 10, 0.74);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: var(--shadow-deep);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(10px, -50%);
+  transition: opacity var(--t-med) var(--ease), transform var(--t-med) var(--ease), visibility var(--t-med),
+    border-color var(--t-med);
+}
+.hotspot--left .hotspot__card {
+  left: auto;
+  right: calc(100% + 14px);
+  transform: translate(-10px, -50%);
+}
+.hotspot.is-open .hotspot__card {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+}
+/* Cartão ABAIXO do ponto (pontos perto do topo da foto: longe do header fixo) */
+.hotspot--below .hotspot__card {
+  top: calc(100% + 12px);
+  left: 0;
+  right: auto;
+  transform: translate(0, -8px);
+}
+.hotspot--below.hotspot--left .hotspot__card {
+  left: auto;
+  right: 0;
+}
+.hotspot--below.is-open .hotspot__card {
+  transform: translate(0, 0);
+}
+/* ponte invisível no vão ponto ↔ cartão: o ponteiro atravessa sem o cartão fechar */
+.hotspot__card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 16px;
+}
+.hotspot--left .hotspot__card::before {
+  right: auto;
+  left: 100%;
+}
+.hotspot--below .hotspot__card::before {
+  top: auto;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 14px;
+}
+.hotspot__card:hover {
+  border-color: var(--gold);
+}
+.hotspot__thumb {
+  position: relative;
+  flex: none;
+  width: 54px;
+  height: 66px;
+  overflow: hidden;
+  background: var(--black-3);
+}
+.hotspot__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hotspot__tag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.hotspot__name {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ice);
+}
+.hotspot__price {
+  font-family: var(--font-impact);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--gold-light);
+}
+.hotspot__arrow {
+  flex: none;
+  margin-left: auto;
+  color: var(--gold);
+}
+@keyframes hotspot-ping {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+/* ───────────── Painel de marcas (ticker) ───────────── */
+.ticker {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  height: clamp(64px, 7vw, 92px);
+  overflow: hidden;
+  background: linear-gradient(180deg, #0a0a0a, #050505);
+  border-block: 1px solid var(--line);
+}
+.ticker::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(228, 201, 138, 0.55), transparent);
+  opacity: 0.6;
+}
+.ticker__label {
+  position: relative;
+  z-index: 3;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 0 30px 0 var(--gutter);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--gold);
+  background: var(--black);
+  border-right: 1px solid var(--line);
+}
+.ticker__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: pulse-gold 2s infinite;
+}
+.ticker__viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 9%, #000 91%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 9%, #000 91%, transparent 100%);
+}
+/*
+ * Loop verdadeiro: a trilha contém 2 grupos idênticos e anda exatamente -50% (a largura
+ * de um grupo). A duração é calculada em JS a partir da largura → velocidade constante.
+ */
+.ticker__track {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  animation: ticker-scroll var(--ticker-duration, 60s) linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.ticker:hover .ticker__track,
+.ticker.is-paused .ticker__track {
+  animation-play-state: paused;
+}
+.ticker__group {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.ticker__item {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.ticker__brand {
+  font-family: var(--font-impact);
+  font-weight: 600;
+  font-size: clamp(19px, 2vw, 27px);
+  line-height: 1;
+  letter-spacing: 0.3em;
+  margin-right: -0.3em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(244, 242, 238, 0.82);
+  transition: color var(--t-med), text-shadow var(--t-med);
+}
+.ticker__brand:hover {
+  color: var(--gold-light);
+  text-shadow: 0 0 20px rgba(198, 161, 91, 0.45);
+}
+.ticker__sep {
+  width: 1px;
+  height: 22px;
+  margin-inline: clamp(30px, 4.4vw, 64px);
+  background: linear-gradient(180deg, transparent, var(--gold), transparent);
+  opacity: 0.6;
+  transform: skewX(-18deg);
+}
+.ticker__toggle {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  color: var(--grey);
+  background: var(--black);
+  border-left: 1px solid var(--line);
+  transition: color var(--t-fast);
+}
+.ticker__toggle:hover {
+  color: var(--gold-light);
+}
+
+@keyframes ticker-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (min-width: 760px) {
+  .ticker__label {
+    display: flex;
+  }
+}
+@media (max-width: 599px) {
+  .ticker__toggle {
+    width: 44px;
+  }
+}

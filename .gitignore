@@ -1,0 +1,54 @@
+# Dependências e build
+node_modules/
+dist/
+dist-ssr/
+.vite/
+.cache/
+.parcel-cache/
+*.tsbuildinfo
+coverage/
+
+# Variáveis de ambiente e credenciais (nunca versionar)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+credentials*.json
+secrets*.json
+.npmrc
+.dev.vars
+
+# Cloudflare / deploy local
+.wrangler/
+.dev.vars*
+.vercel/
+.netlify/
+
+# Logs e temporários
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tmp
+*.temp
+*.bak
+*.swp
+.tmp/
+tmp/
+scratchpad/
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Ferramentas de IA / sessão local
+.claude/

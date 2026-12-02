@@ -1,0 +1,14 @@
+/* ROSNER — ponto de entrada dos estilos (modular, um arquivo por responsabilidade). */
+@import './tokens.css';
+@import './base.css';
+@import './ui.css';
+@import './header.css';
+@import './hero.css';
+@import './sections.css';
+@import './products.css';
+@import './filters.css';
+@import './pdp.css';
+@import './cart.css';
+@import './checkout.css';
+@import './footer.css';
+@import './toast.css';
