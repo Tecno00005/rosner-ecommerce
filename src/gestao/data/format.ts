@@ -30,6 +30,7 @@ export const ROTULO_ORIGEM: Record<OrigemProduto, string> = {
   publicado: 'Catálogo publicado',
   demonstrativo: 'Demonstrativo',
   local: 'Criado neste navegador',
+  nuvem: 'Nuvem',
 }
 
 export const ROTULO_GENERO: Record<Genero, string> = {

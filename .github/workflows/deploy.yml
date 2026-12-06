@@ -32,8 +32,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Banco na nuvem: URL e chave PÚBLICA vêm das Variables do repositório (Settings → Secrets and
+      # variables → Actions → Variables). Vazias, o site é gerado no modo demonstração local.
+      # Nunca use aqui a secret/service_role: tudo que é VITE_* vai para o navegador.
       - name: Build
         run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

@@ -87,6 +87,23 @@ O sistema de cadastro em TXT (`C:\CRM_ECOMMERCE`) virou a base de um **sistema d
   [`docs/AUDITORIA_MIGRACAO_SUPABASE.md`](docs/AUDITORIA_MIGRACAO_SUPABASE.md), com o SQL proposto em `supabase/` e o
   conversor `scripts/migracao/txt-para-supabase.mjs` (somente leitura dos TXT). **Nada foi executado em banco.**
 
+## Banco na nuvem (Supabase)
+
+Terceira fonte de dados da gestão (plano em [`docs/FASE2_PLANO_EXECUCAO_SUPABASE.md`](docs/FASE2_PLANO_EXECUCAO_SUPABASE.md)):
+produtos, clientes, vendas, estoque e fotos num banco PostgreSQL do Supabase, iguais para todos os visitantes.
+
+- **Liga só com duas variáveis públicas:** `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (a *Publishable key*
+  `sb_publishable_...` ou a *anon public*). Sem elas, o site funciona exatamente como antes (modo demonstração local).
+- **Local:** copie `.env.example` para `.env.local` (ignorado pelo Git) e preencha. **Publicado:** cadastre as duas em
+  **Settings → Secrets and variables → Actions → Variables**; o `deploy.yml` repassa ao build.
+- **Com o banco ligado:** `/gestao` pede login de administrador (Supabase Auth); a vitrine lê os produtos ativos direto
+  do banco, sem precisar publicar; cada pedido do checkout vira uma venda com baixa de estoque, com preço e frete
+  calculados pelo banco. O modo demonstração continua disponível em Configurações.
+- **Segurança:** quem protege os dados é a RLS do SQL em `supabase/migrations/`. **Nunca** use a *secret key* /
+  `service_role` no site (com uma chave secreta em `VITE_*` o build falha; troque essa chave no painel).
+- **Testes do banco** (PostgreSQL em memória, nenhum banco real): `cd supabase/tests && npm install && npm test`.
+- Passo a passo de criação do projeto, aplicação do SQL e importação dos TXT: [`supabase/README.md`](supabase/README.md).
+
 ## Funcionalidades
 
 - **Header**: logotipo oficial; transparente no topo, preto translúcido com blur ao rolar; indicador dourado que

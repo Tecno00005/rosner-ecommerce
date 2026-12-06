@@ -1,5 +1,6 @@
 import {
   CheckCircle2,
+  Cloud,
   Database,
   Eye,
   EyeOff,
@@ -25,7 +26,13 @@ import {
   StatusBadge,
 } from '@/components/gestao/ui'
 import { useToast } from '@/context/ToastContext'
-import { testarCrm, URL_CRM_PADRAO, type ModoFonte, type ResultadoPublicacao } from '@/gestao/data'
+import {
+  supabaseConfigurado,
+  testarCrm,
+  URL_CRM_PADRAO,
+  type ModoFonte,
+  type ResultadoPublicacao,
+} from '@/gestao/data'
 import { mensagemErro, useDadosGestao, useGestao } from '@/gestao/data/GestaoContext'
 import { formatarDataHoraBR } from '@/gestao/data/format'
 import { cx } from '@/utils/format'
@@ -80,6 +87,9 @@ function FonteDados() {
     if (modo === 'local') {
       trocarConexao({ modo: 'local' })
       show({ title: 'Modo demonstração ativado', message: 'Os dados agora ficam apenas neste navegador.', tone: 'info' })
+    } else if (modo === 'supabase') {
+      trocarConexao({ modo: 'supabase' })
+      show({ title: 'Banco na nuvem ativado', message: 'A gestão e a vitrine agora usam o banco na nuvem.' })
     } else {
       trocarConexao({ modo: 'crm', url: url.trim() || URL_CRM_PADRAO, token: token.trim() })
       show({ title: 'Conectado ao CRM local', message: url.trim() || URL_CRM_PADRAO })
@@ -88,7 +98,7 @@ function FonteDados() {
 
   async function salvar(e: FormEvent) {
     e.preventDefault()
-    if (modo === 'local') return aplicar()
+    if (modo === 'local' || modo === 'supabase') return aplicar()
     const r = await testar()
     if (r.ok) aplicar()
   }
@@ -138,6 +148,25 @@ function FonteDados() {
                 </span>
               </span>
             </label>
+            {supabaseConfigurado && (
+              <label className={cx('gst-choice', modo === 'supabase' && 'is-selected')}>
+                <input
+                  type="radio"
+                  name="modo"
+                  value="supabase"
+                  checked={modo === 'supabase'}
+                  onChange={() => setModo('supabase')}
+                />
+                <Cloud size={18} aria-hidden className="gst-choice__icon" />
+                <span>
+                  <strong>Banco na nuvem (Supabase)</strong>
+                  <span className="gst-choice__desc">
+                    Produtos, vendas e clientes ficam no banco online da loja e valem para todos os visitantes, em
+                    qualquer computador. Exige login de administrador.
+                  </span>
+                </span>
+              </label>
+            )}
           </div>
         </fieldset>
 
@@ -251,11 +280,15 @@ function FonteDados() {
             icone={<Save size={15} aria-hidden />}
             disabled={!mudou || testando}
           >
-            {modo === 'crm' ? 'Salvar e conectar' : 'Usar demonstração local'}
+            {modo === 'crm' ? 'Salvar e conectar' : modo === 'supabase' ? 'Usar banco na nuvem' : 'Usar demonstração local'}
           </Botao>
           {!mudou && (
             <span className="gst-muted gst-small">
-              {conexao.modo === 'crm' ? 'Esta é a conexão atual.' : 'Este navegador já está no modo demonstração.'}
+              {conexao.modo === 'crm'
+                ? 'Esta é a conexão atual.'
+                : conexao.modo === 'supabase'
+                  ? 'Este navegador já usa o banco na nuvem.'
+                  : 'Este navegador já está no modo demonstração.'}
             </span>
           )}
         </div>
@@ -339,6 +372,9 @@ function Vitrine() {
               Salvar
             </Botao>
             {fonte.modo === 'local' && <span className="gst-muted gst-small">No modo demonstração vale só para este navegador.</span>}
+            {fonte.modo === 'supabase' && (
+              <span className="gst-muted gst-small">No banco na nuvem vale para todos os visitantes da loja.</span>
+            )}
           </div>
         </form>
       )}
@@ -379,9 +415,18 @@ function Publicacao() {
   return (
     <Card
       titulo="Publicação no site"
-      subtitulo="Leva os produtos ATIVOS do CRM para o site publicado no GitHub Pages. Clientes e vendas nunca são publicados."
+      subtitulo={
+        fonte.modo === 'supabase'
+          ? 'No banco na nuvem, a vitrine lê os produtos ATIVOS direto do banco. Clientes e vendas nunca aparecem no site.'
+          : 'Leva os produtos ATIVOS do CRM para o site publicado no GitHub Pages. Clientes e vendas nunca são publicados.'
+      }
     >
-      {!disponivel ? (
+      {fonte.modo === 'supabase' ? (
+        <p className="gst-muted">
+          Não é preciso publicar: no modo <strong>banco na nuvem</strong>, produtos, preços, estoque, imagens e a opção
+          de produtos demonstrativos alterados aqui aparecem na hora para todos os visitantes da loja.
+        </p>
+      ) : !disponivel ? (
         <p className="gst-muted">
           Disponível somente no modo <strong>CRM local (TXT)</strong>. No modo demonstração, o site mostra o último
           catálogo publicado
@@ -563,13 +608,24 @@ function Seguranca() {
             navegador; não o compartilhe.
           </span>
         </li>
-        <li>
-          <StatusBadge tom="info">Planejado</StatusBadge>
-          <span>
-            Login com usuário e senha (Supabase Auth) e banco de dados online estão planejados para uma próxima etapa;
-            ainda não estão ativos.
-          </span>
-        </li>
+        {supabaseConfigurado ? (
+          <li>
+            <StatusBadge tom={conexao.modo === 'supabase' ? 'ouro' : 'neutro'}>Banco na nuvem</StatusBadge>
+            <span>
+              A gestão exige login com e-mail e senha (Supabase Auth), e só contas marcadas como administrador no banco
+              leem clientes e vendas ou alteram dados. Visitantes da loja só leem produtos ativos e registram pedidos
+              pelo checkout. A chave usada pelo site é pública e não dá acesso aos dados protegidos.
+            </span>
+          </li>
+        ) : (
+          <li>
+            <StatusBadge tom="info">Planejado</StatusBadge>
+            <span>
+              Login com usuário e senha (Supabase Auth) e banco de dados online estão planejados para uma próxima etapa;
+              ainda não estão ativos.
+            </span>
+          </li>
+        )}
       </ul>
       <p className="gst-muted gst-small gst-mt">
         <ShieldCheck size={13} aria-hidden className="gst-inline-icon" /> O catálogo publicado no GitHub contém somente

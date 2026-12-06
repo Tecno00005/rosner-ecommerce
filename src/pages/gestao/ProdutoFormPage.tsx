@@ -42,7 +42,7 @@ const MAX_ESTOQUE = 9999999
 const MAX_ITEM_LISTA = 30
 const MAX_ITENS_LISTA = 30
 const MAX_BYTES_IMAGEM = 15 * 1024 * 1024
-const LIMITE_IMAGENS = { crm: 10, local: 4 } as const
+const LIMITE_IMAGENS = { crm: 10, local: 4, supabase: 10 } as const
 const TIPOS_IMAGEM = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const EXT_IMAGEM = /\.(jpe?g|png|webp|gif)$/i
 
@@ -250,6 +250,12 @@ export default function ProdutoFormPage() {
   const [produto, setProduto] = useState<ProdutoGestao | null>(null)
   const [classificacoes, setClassificacoes] = useState<Classificacao[]>([])
   const iniciado = useRef<string | null>(null)
+  /**
+   * Estoque que estava no banco quando o formulário foi preenchido. No modo banco na nuvem o checkout
+   * baixa o estoque a qualquer momento: se o campo não foi mexido, o estoque NÃO é reenviado (senão
+   * o valor antigo desfaria as vendas feitas enquanto o produto estava aberto).
+   */
+  const estoqueCarregado = useRef<number | null>(null)
 
   // Sincroniza com os dados carregados; o formulário só é preenchido uma vez por produto
   // (recargas posteriores atualizam imagens/estado sem apagar o que está sendo digitado).
@@ -260,6 +266,7 @@ export default function ProdutoFormPage() {
       setProduto(dados.produto)
       if (iniciado.current !== dados.produto.id) {
         iniciado.current = dados.produto.id
+        estoqueCarregado.current = dados.produto.estoque
         setForm(doProduto(dados.produto))
       }
     } else if (!id && iniciado.current !== 'novo') {
@@ -474,8 +481,11 @@ export default function ProdutoFormPage() {
     setSalvando(true)
     try {
       if (id) {
-        const salvo = await fonte.atualizarProduto(id, input)
+        const envio: Partial<ProdutoInput> = { ...input }
+        if (fonte.modo === 'supabase' && input.estoque === estoqueCarregado.current) delete envio.estoque
+        const salvo = await fonte.atualizarProduto(id, envio)
         setProduto(salvo)
+        estoqueCarregado.current = salvo.estoque
         setForm(doProduto(salvo))
         alterou()
         show({ title: 'Produto salvo', message: salvo.nome })
@@ -484,6 +494,7 @@ export default function ProdutoFormPage() {
         const criado = await fonte.criarProduto(input)
         iniciado.current = criado.id
         setProduto(criado)
+        estoqueCarregado.current = criado.estoque
         setForm(doProduto(criado))
         setIdCriado(criado.id)
         alterou()
@@ -518,7 +529,11 @@ export default function ProdutoFormPage() {
     return (
       <EmptyState
         titulo="Produto não encontrado"
-        texto="Ele pode ter sido excluído ou pertencer a outra fonte de dados (CRM × demonstração)."
+        texto={
+          fonte.modo === 'supabase'
+            ? 'Ele pode ter sido excluído ou pertencer a outra fonte de dados (banco na nuvem × demonstração).'
+            : 'Ele pode ter sido excluído ou pertencer a outra fonte de dados (CRM × demonstração).'
+        }
         acoes={
           <Botao variante="primario" to="/gestao/produtos" icone={<ArrowLeft size={16} aria-hidden />}>
             Voltar para produtos
@@ -558,7 +573,9 @@ export default function ProdutoFormPage() {
           <div>
             <strong>Produto demonstrativo da vitrine — somente leitura.</strong>
             <p>
-              No modo CRM, os produtos demonstrativos não fazem parte do cadastro TXT e não podem ser editados aqui.
+              {fonte.modo === 'supabase'
+                ? 'No banco na nuvem, os produtos demonstrativos não fazem parte do cadastro e não podem ser editados aqui.'
+                : 'No modo CRM, os produtos demonstrativos não fazem parte do cadastro TXT e não podem ser editados aqui.'}{' '}
               Para vender algo semelhante, cadastre um produto novo. Para escondê-los da loja, desligue “Exibir produtos
               demonstrativos” em <Link to="/gestao/configuracoes">Configurações</Link>.
             </p>
@@ -786,7 +803,9 @@ export default function ProdutoFormPage() {
             subtitulo={
               fonte.modo === 'local'
                 ? `Até ${limite} por produto. No modo demonstração as imagens são reduzidas (lado maior 900 px) e guardadas só neste navegador.`
-                : `Até ${limite} por produto, JPG, PNG, WEBP ou GIF de até 15 MB. Ficam na pasta IMG do CRM.`
+                : fonte.modo === 'supabase'
+                  ? `Até ${limite} por produto, JPG, PNG, WEBP ou GIF de até 15 MB. Ficam guardadas no banco na nuvem.`
+                  : `Até ${limite} por produto, JPG, PNG, WEBP ou GIF de até 15 MB. Ficam na pasta IMG do CRM.`
             }
           >
             {(imagensSalvas.length > 0 || fila.length > 0) && (
@@ -1030,7 +1049,11 @@ export default function ProdutoFormPage() {
         mensagem={
           <p>
             A imagem {removerImg ? removerImg.indice + 1 : ''} será removida deste produto
-            {fonte.modo === 'crm' ? ' e apagada da pasta IMG do CRM. Esta ação não pode ser desfeita.' : '.'}
+            {fonte.modo === 'crm'
+              ? ' e apagada da pasta IMG do CRM. Esta ação não pode ser desfeita.'
+              : fonte.modo === 'supabase'
+                ? ' e apagada do banco na nuvem. Esta ação não pode ser desfeita.'
+                : '.'}
           </p>
         }
       />
@@ -1051,7 +1074,9 @@ export default function ProdutoFormPage() {
             <p>
               {fonte.modo === 'crm'
                 ? 'As imagens também são apagadas do CRM. Esta ação não pode ser desfeita. Vendas já registradas mantêm o nome do produto.'
-                : 'No modo demonstração a alteração vale apenas para este navegador.'}
+                : fonte.modo === 'supabase'
+                  ? 'As imagens também são apagadas do banco na nuvem. Esta ação não pode ser desfeita. Vendas já registradas mantêm o nome do produto.'
+                  : 'No modo demonstração a alteração vale apenas para este navegador.'}
             </p>
             <p className="gst-muted">Se quiser só tirar da vitrine, prefira desligar “Ativo”.</p>
           </>

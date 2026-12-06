@@ -13,8 +13,11 @@ import {
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { SITE } from '@/config/site'
+import { recarregarCatalogo } from '@/catalog/loader'
 import { useCart } from '@/context/CartContext'
-import { registrarVendaDoSite } from '@/gestao/data/vendaSite'
+import { lerConexao } from '@/gestao/data/conexao'
+import { ErroGestao } from '@/gestao/data/types'
+import { registrarPedidoNaNuvem, registrarVendaDoSite } from '@/gestao/data/vendaSite'
 import type { CheckoutData, Order } from '@/types'
 import { cx, formatBRL } from '@/utils/format'
 import { generateOrderNumber } from '@/utils/products'
@@ -34,6 +37,59 @@ const EMPTY: CheckoutData = {
 }
 
 type Touched = Partial<Record<keyof CheckoutData, boolean>>
+
+/* ───────────── Banco na nuvem: pedido pendente (reaproveitamento do número) ───────────── */
+
+/** Tentativas de sortear um número que ainda não pertença a outro pedido. */
+const MAX_TENTATIVAS_NUMERO = 5
+const CHAVE_PEDIDO_PENDENTE = 'rosner:pedido-pendente'
+
+/**
+ * Último envio à nuvem que não deu certo. `incerto` = falha de conexão/tempo esgotado (o banco pode
+ * ter gravado mesmo assim): o número é reaproveitado no próximo envio MESMO que o formulário ou a
+ * sacola mudem, para nunca gerar um pedido duplicado. Recusa definitiva do banco (4xx): só reaproveita
+ * com os mesmos dados. Fica na sessionStorage para sobreviver a sair e voltar ao checkout.
+ */
+interface PedidoPendente {
+  id: string
+  signature: string
+  incerto: boolean
+}
+
+let pendenteMemoria: PedidoPendente | null = null
+
+function lerPendente(): PedidoPendente | null {
+  try {
+    const bruto = window.sessionStorage.getItem(CHAVE_PEDIDO_PENDENTE)
+    if (bruto) {
+      const p = JSON.parse(bruto) as Partial<PedidoPendente> | null
+      if (p && typeof p.id === 'string' && /^RSN-\d{4}-\d{6}$/.test(p.id) && typeof p.signature === 'string') {
+        return { id: p.id, signature: p.signature, incerto: p.incerto === true }
+      }
+    }
+  } catch {
+    /* sessionStorage indisponível: usa a cópia em memória */
+  }
+  return pendenteMemoria
+}
+
+function salvarPendente(p: PedidoPendente): void {
+  pendenteMemoria = p
+  try {
+    window.sessionStorage.setItem(CHAVE_PEDIDO_PENDENTE, JSON.stringify(p))
+  } catch {
+    /* fica só em memória */
+  }
+}
+
+function limparPendente(): void {
+  pendenteMemoria = null
+  try {
+    window.sessionStorage.removeItem(CHAVE_PEDIDO_PENDENTE)
+  } catch {
+    /* nada a fazer */
+  }
+}
 
 interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
   name: keyof CheckoutData
@@ -89,6 +145,8 @@ export default function Checkout() {
   const [form, setForm] = useState<CheckoutData>(EMPTY)
   const [touched, setTouched] = useState<Touched>({})
   const [submitting, setSubmitting] = useState(false)
+  /** Modo banco na nuvem: erro ao registrar o pedido (estoque, conexão…), exibido junto ao botão. */
+  const [orderError, setOrderError] = useState<string | null>(null)
 
   // "Processando": se o usuário sair (ex.: botão Voltar) antes do fim, o pedido NÃO é gerado,
   // ninguém é levado à confirmação e a sacola continua intacta.
@@ -124,6 +182,57 @@ export default function Checkout() {
 
   const visibleError = (key: keyof CheckoutData) => (touched[key] ? errors[key] : undefined)
 
+  /** Modo banco na nuvem: envia o pedido e só conclui (confirmação + sacola vazia) se o banco gravar. */
+  const enviarParaNuvem = async (inicial: Order, signature: string, pendente: PedidoPendente | null) => {
+    let order = inicial
+    const falhar = (mensagem: string) => {
+      if (!activeRef.current) return
+      setSubmitting(false)
+      setOrderError(mensagem)
+    }
+    try {
+      for (let tentativa = 1; ; tentativa++) {
+        const { repetido } = await registrarPedidoNaNuvem(order)
+        if (!repetido) break
+        if (pendente && order.id === pendente.id) {
+          // número reaproveitado de um envio anterior que falhou/expirou mas foi gravado
+          if (pendente.signature === signature) break
+          // ...gravado com outros dados (o cliente mudou o formulário/sacola depois do erro)
+          limparPendente()
+          falhar(
+            `O pedido ${order.id} já tinha sido registrado com os dados enviados antes. ` +
+              'Para fazer um novo pedido com os dados atuais, envie novamente.',
+          )
+          return
+        }
+        // número recém-sorteado que já pertence ao pedido de outra pessoa: nada foi gravado, sorteia outro
+        if (tentativa >= MAX_TENTATIVAS_NUMERO) {
+          falhar('Não foi possível gerar o número do pedido. Tente novamente.')
+          return
+        }
+        order = { ...order, id: generateOrderNumber() }
+      }
+    } catch (err) {
+      const status = err instanceof ErroGestao ? err.status : 0
+      // sem resposta definitiva do banco (conexão/tempo esgotado/5xx): ele pode ter gravado
+      const incerto = status === 0 || status >= 500
+      // duas tentativas incertas do mesmo número com dados diferentes: não dá para saber qual foi
+      // gravada, então nenhuma assinatura conta como "mesmos dados" num próximo `repetido`
+      const ambiguo = incerto && pendente?.incerto === true && pendente.id === order.id && pendente.signature !== signature
+      salvarPendente({ id: order.id, signature: ambiguo ? '' : signature, incerto })
+      // recusa por estoque/produto indisponível: atualiza o catálogo para a sacola se ajustar
+      if (status === 400 || status === 404 || status === 409) void recarregarCatalogo()
+      falhar(err instanceof Error && err.message ? err.message : 'Não foi possível registrar o pedido. Tente novamente.')
+      return
+    }
+    limparPendente()
+    // o pedido já está no banco: guarda e esvazia a sacola mesmo se o usuário saiu da página
+    // (evita um pedido duplicado), mas só navega se o checkout ainda estiver aberto
+    writeJSON(SITE.storage.lastOrder, order)
+    if (activeRef.current) navigate(`/pedido/${order.id}`, { replace: true })
+    clear()
+  }
+
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
     if (submitting) return
@@ -144,14 +253,22 @@ export default function Checkout() {
     }
 
     setSubmitting(true)
+    setOrderError(null)
     window.clearTimeout(timerRef.current)
     timerRef.current = window.setTimeout(() => {
       timerRef.current = undefined
       if (!activeRef.current) return
+      const cloud = lerConexao().modo === 'supabase'
+      const customer = { ...form, name: form.name.trim(), email: form.email.trim() }
+      const signature = cloud
+        ? JSON.stringify([customer, lines.map((l) => [l.product.id, l.size, l.color, l.quantity, l.unitPrice])])
+        : ''
+      const salvo = cloud ? lerPendente() : null
+      const pendente = salvo && (salvo.incerto || salvo.signature === signature) ? salvo : null
       const order: Order = {
-        id: generateOrderNumber(),
+        id: pendente?.id ?? generateOrderNumber(),
         createdAt: new Date().toISOString(),
-        customer: { ...form, name: form.name.trim(), email: form.email.trim() },
+        customer,
         lines: lines.map((l) => ({
           productId: l.product.id,
           slug: l.product.slug,
@@ -167,6 +284,11 @@ export default function Checkout() {
         savings,
         shipping,
         total,
+      }
+      if (cloud) {
+        // Banco na nuvem: o pedido só é concluído depois que o banco confirmar (estoque, preço).
+        void enviarParaNuvem(order, signature, pendente)
+        return
       }
       writeJSON(SITE.storage.lastOrder, order)
       // Registra a venda na gestão em segundo plano (nunca lança; não segura a navegação)
@@ -214,10 +336,17 @@ export default function Checkout() {
 
       <div className="demo-banner" role="note">
         <Info size={18} aria-hidden />
-        <p>
-          <strong>Ambiente demonstrativo.</strong> Nenhum dado é enviado a servidores, nenhuma cobrança é
-          feita e nenhum produto será entregue.
-        </p>
+        {lerConexao().modo === 'supabase' ? (
+          <p>
+            <strong>Ambiente demonstrativo.</strong> Nenhuma cobrança é feita e nenhum produto será entregue. Seus
+            dados de contato e os itens do pedido ficam registrados no sistema da loja.
+          </p>
+        ) : (
+          <p>
+            <strong>Ambiente demonstrativo.</strong> Nenhum dado é enviado a servidores, nenhuma cobrança é
+            feita e nenhum produto será entregue.
+          </p>
+        )}
       </div>
 
       <div className="checkout__grid">
@@ -323,6 +452,11 @@ export default function Checkout() {
             <Button type="submit" variant="gold" size="lg" full icon={<Lock size={17} aria-hidden />} disabled={submitting}>
               {submitting ? 'PROCESSANDO…' : 'SIMULAR PEDIDO'}
             </Button>
+            {orderError && (
+              <p className="field__error checkout__error" role="alert">
+                {orderError}
+              </p>
+            )}
             <p className="checkout__legal">
               Ao simular, você confirma que entende tratar-se de uma demonstração, sem cobrança ou envio real.
             </p>

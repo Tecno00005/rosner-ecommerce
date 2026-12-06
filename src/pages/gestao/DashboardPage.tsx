@@ -100,8 +100,11 @@ export default function DashboardPage() {
     const filtro = { canal, categoria: categoria || undefined }
     const doPeriodo = filtrarVendas(vendas, { ...filtro, periodo })
     const granularidade = granularidadeAutomatica(periodo)
-    // no modo CRM os demonstrativos não têm estoque controlado pelo CRM
-    const comEstoque = fonte.modo === 'crm' ? produtos.filter((p) => p.origem !== 'demonstrativo') : produtos
+    // nos modos CRM e nuvem os demonstrativos não têm estoque controlado pelo cadastro
+    const comEstoque =
+      fonte.modo === 'crm' || fonte.modo === 'supabase'
+        ? produtos.filter((p) => p.origem !== 'demonstrativo')
+        : produtos
     return {
       comparacao: compararPeriodos(vendas, periodo, filtro),
       serie: serieTemporal(doPeriodo, periodo, granularidade, filtro.categoria),
@@ -142,7 +145,9 @@ export default function DashboardPage() {
   const subtitulo =
     fonte.modo === 'crm'
       ? 'Vendas registradas no CRM local. Vendas canceladas ficam fora das somas.'
-      : 'Modo demonstração: números calculados com os dados salvos neste navegador.'
+      : fonte.modo === 'supabase'
+        ? 'Vendas registradas no banco na nuvem. Vendas canceladas ficam fora das somas.'
+        : 'Modo demonstração: números calculados com os dados salvos neste navegador.'
 
   const acoes = (
     <Botao variante="primario" to="/gestao/vendas/nova" icone={<Plus size={16} aria-hidden />}>
@@ -161,10 +166,11 @@ export default function DashboardPage() {
 
   const a = analise!
 
-  // "Ver produtos" do estoque crítico: mesmos critérios de alertasEstoque (só ativos; no CRM sem
-  // demonstrativos; categoria do filtro), para a lista bater com o número do card
+  // "Ver produtos" do estoque crítico: mesmos critérios de alertasEstoque (só ativos; no CRM e na
+  // nuvem sem demonstrativos; categoria do filtro), para a lista bater com o número do card
   const filtroEstoque = new URLSearchParams({ estoque: 'baixo', status: 'ativos' })
   if (fonte.modo === 'crm') filtroEstoque.set('origem', 'crm')
+  else if (fonte.modo === 'supabase') filtroEstoque.set('origem', 'nuvem')
   if (categoria) filtroEstoque.set('categoria', categoria)
   const linkEstoque = `/gestao/produtos?${filtroEstoque.toString()}`
 

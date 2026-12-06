@@ -2,7 +2,9 @@ import {
   ArrowUpRight,
   BarChart3,
   Database,
+  Cloud,
   FlaskConical,
+  LogOut,
   Menu,
   Package,
   PlusCircle,
@@ -15,9 +17,12 @@ import {
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import LoginGestao, { ErroAcesso, SemPermissao, useSemIndexacao, VerificandoAcesso } from '@/components/gestao/LoginGestao'
 import ToastNotifications from '@/components/ToastNotifications'
 import Logo from '@/components/ui/Logo'
 import { useDadosGestao, useGestao } from '@/gestao/data/GestaoContext'
+import { hostSupabase } from '@/gestao/data/supabaseConfig'
+import { useAuthGestao } from '@/gestao/useAuthGestao'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { cx } from '@/utils/format'
 
@@ -52,7 +57,13 @@ function tituloDaRota(pathname: string): string {
   return 'Gestão'
 }
 
-/** Selo do modo de dados no topo (demonstração local × CRM conectado/sem conexão). */
+/** Conta logada no modo banco na nuvem (e-mail + Sair, no rodapé da barra lateral). */
+interface ContaGestao {
+  email: string | null
+  sair: () => Promise<void>
+}
+
+/** Selo do modo de dados no topo (demonstração local × CRM/nuvem conectado/sem conexão). */
 function SeloModo() {
   const { conexao } = useGestao()
   const { dados: status, carregando, recarregar } = useDadosGestao((f) => f.status())
@@ -69,6 +80,48 @@ function SeloModo() {
         <Link to="/gestao/configuracoes" className="gst-mode__link">
           Configurar
         </Link>
+      </div>
+    )
+  }
+
+  if (conexao.modo === 'supabase') {
+    if (!status && carregando) {
+      return (
+        <div className="gst-mode" role="status">
+          <span className="gst-spin gst-spin--btn" aria-hidden />
+          <span>Conectando ao banco na nuvem…</span>
+        </div>
+      )
+    }
+    if (status && !status.conectado) {
+      return (
+        <div className="gst-mode gst-mode--erro" role="alert">
+          <Cloud size={15} aria-hidden />
+          <span>
+            <strong>
+              {/sem acesso/i.test(status.titulo) ? 'Sem acesso ao banco na nuvem' : 'Sem conexão com o banco na nuvem'}
+            </strong>
+            <span className="gst-mode__sep"> — </span>
+            <span className="gst-mode__desc">{status.descricao}</span>
+          </span>
+          <button type="button" className="gst-mode__link" onClick={recarregar} disabled={carregando}>
+            <RotateCcw size={13} aria-hidden /> {carregando ? 'Verificando…' : 'Tentar de novo'}
+          </button>
+        </div>
+      )
+    }
+    return (
+      <div className="gst-mode gst-mode--crm" role="status">
+        <span className="gst-mode__dot" aria-hidden />
+        <span>
+          <strong>Conectado ao banco na nuvem</strong>
+          {hostSupabase() && (
+            <>
+              <span className="gst-mode__sep"> · </span>
+              <span className="gst-mode__desc">{hostSupabase()}</span>
+            </>
+          )}
+        </span>
       </div>
     )
   }
@@ -113,7 +166,17 @@ function SeloModo() {
   )
 }
 
-function Navegacao({ onNavegar }: { onNavegar?: () => void }) {
+function Navegacao({ onNavegar, conta }: { onNavegar?: () => void; conta?: ContaGestao }) {
+  const [saindo, setSaindo] = useState(false)
+  async function sair() {
+    if (!conta) return
+    setSaindo(true)
+    try {
+      await conta.sair()
+    } finally {
+      setSaindo(false)
+    }
+  }
   return (
     <nav className="gst-nav" aria-label="Gestão">
       <ul>
@@ -136,16 +199,55 @@ function Navegacao({ onNavegar }: { onNavegar?: () => void }) {
           <ArrowUpRight size={17} aria-hidden />
           <span>Ver loja</span>
         </Link>
+        {conta && (
+          <div className="gst-nav__conta">
+            {conta.email && (
+              <span className="gst-nav__email" title={conta.email}>
+                {conta.email}
+              </span>
+            )}
+            <button
+              type="button"
+              className="gst-nav__link gst-nav__link--sair"
+              onClick={() => void sair()}
+              disabled={saindo}
+              aria-busy={saindo || undefined}
+            >
+              {saindo ? <span className="gst-spin gst-spin--btn" aria-hidden /> : <LogOut size={17} aria-hidden />}
+              <span>Sair</span>
+            </button>
+          </div>
+        )}
       </div>
     </nav>
   )
 }
 
 /**
+ * Gestão: no modo banco na nuvem exige login de administrador antes de mostrar a casca;
+ * nos outros modos (demonstração local, CRM) mostra a casca direto, como sempre.
+ */
+export default function GestaoLayout({ children }: { children: ReactNode }) {
+  const { conexao } = useGestao()
+  const auth = useAuthGestao()
+
+  if (conexao.modo !== 'supabase') return <CascaGestao>{children}</CascaGestao>
+
+  const { estado } = auth
+  if (estado.sessao && estado.admin) {
+    return <CascaGestao conta={{ email: estado.email, sair: auth.sair }}>{children}</CascaGestao>
+  }
+  if (auth.carregando) return <VerificandoAcesso />
+  if (auth.erro) return <ErroAcesso mensagem={auth.erro} onTentar={auth.recarregar} />
+  if (!estado.sessao) return <LoginGestao onEntrar={auth.entrar} />
+  return <SemPermissao email={estado.email} onSair={auth.sair} />
+}
+
+/**
  * Casca da gestão: barra lateral (gaveta em telas ≤ 900 px), topo com o selo do modo,
  * skip link, landmarks e foco no conteúdo a cada troca de página.
  */
-export default function GestaoLayout({ children }: { children: ReactNode }) {
+function CascaGestao({ children, conta }: { children: ReactNode; conta?: ContaGestao }) {
   const { pathname } = useLocation()
   const [gaveta, setGaveta] = useState(false)
   const botaoMenu = useRef<HTMLButtonElement>(null)
@@ -156,13 +258,7 @@ export default function GestaoLayout({ children }: { children: ReactNode }) {
   useDocumentTitle(tituloDaRota(pathname))
 
   // A gestão não deve ser indexada por buscadores.
-  useEffect(() => {
-    const meta = document.createElement('meta')
-    meta.name = 'robots'
-    meta.content = 'noindex, nofollow'
-    document.head.appendChild(meta)
-    return () => meta.remove()
-  }, [])
+  useSemIndexacao()
 
   // Troca de página: volta ao topo, fecha a gaveta e leva o foco ao conteúdo (não no 1º render).
   useLayoutEffect(() => {
@@ -243,7 +339,7 @@ export default function GestaoLayout({ children }: { children: ReactNode }) {
             <X size={18} aria-hidden />
           </button>
         </div>
-        <Navegacao onNavegar={() => setGaveta(false)} />
+        <Navegacao onNavegar={() => setGaveta(false)} conta={conta} />
       </div>
       {gaveta && <div className="gst-backdrop" onClick={() => setGaveta(false)} aria-hidden />}
 

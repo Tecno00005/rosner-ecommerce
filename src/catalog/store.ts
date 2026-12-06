@@ -9,7 +9,8 @@ import type { Product } from '@/types'
  * para que carrinho/favoritos reconheçam os ids já na hidratação. O loader troca a lista depois.
  */
 
-export type FonteCatalogo = 'crm' | 'publicado' | 'local' | 'demo'
+/** 'supabase' = lido direto do banco na nuvem */
+export type FonteCatalogo = 'crm' | 'supabase' | 'publicado' | 'local' | 'demo'
 
 export const CHAVE_CACHE_CATALOGO = 'rosner:catalogo-cache:v1'
 
@@ -20,7 +21,7 @@ interface CacheCatalogo {
   produtos: Product[]
 }
 
-const FONTES: FonteCatalogo[] = ['crm', 'publicado', 'local', 'demo']
+const FONTES: FonteCatalogo[] = ['crm', 'supabase', 'publicado', 'local', 'demo']
 const GENEROS = ['masculino', 'feminino', 'unissex']
 
 const ehTexto = (v: unknown): v is string => typeof v === 'string'

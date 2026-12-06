@@ -3,12 +3,13 @@
  * Fonte da verdade: CONTRATO DE INTEGRAÇÃO (seção 4.1). Não renomear.
  */
 
-export type ModoFonte = 'crm' | 'local'
+export type ModoFonte = 'crm' | 'local' | 'supabase'
 export type Genero = 'masculino' | 'feminino' | 'unissex'
 export type Canal = 'site' | 'loja_fisica' | 'whatsapp' | 'instagram' | 'outro'
 export type Pagamento = 'pix' | 'credito' | 'debito' | 'dinheiro' | 'boleto' | 'outro'
 export type StatusVenda = 'concluida' | 'cancelada'
-export type OrigemProduto = 'crm' | 'publicado' | 'demonstrativo' | 'local'
+/** 'nuvem' = produto cadastrado no banco na nuvem (Supabase) */
+export type OrigemProduto = 'crm' | 'publicado' | 'demonstrativo' | 'local' | 'nuvem'
 
 export interface Classificacao {
   categoria: string
@@ -16,7 +17,7 @@ export interface Classificacao {
 }
 
 export interface ProdutoGestao {
-  /** 'crm-12' | 'rsn-012' | 'loc-3' */
+  /** 'crm-12' (CRM e nuvem) | 'rsn-012' | 'loc-3' */
   id: string
   nome: string
   /** Nome de exibição ("Óculos") */
@@ -41,7 +42,7 @@ export interface ProdutoGestao {
   cadastradoEm: string
   atualizadoEm: string
   origem: OrigemProduto
-  /** false p/ demonstrativos no modo crm e p/ itens somente-leitura */
+  /** false p/ demonstrativos nos modos crm/supabase e p/ itens somente-leitura */
   editavel: boolean
 }
 
@@ -178,7 +179,7 @@ export interface GestaoDataSource {
   salvarConfiguracoes(
     c: Partial<Pick<Configuracoes, 'mostrarDemonstrativos' | 'estoqueMinimo'>>,
   ): Promise<Configuracoes>
-  /** Só crm */
+  /** Só crm (na nuvem não existe: as alterações aparecem na hora para os visitantes) */
   publicarCatalogo?(): Promise<ResultadoPublicacao>
   /** Só local */
   gerarDadosExemplo?(): Promise<{ vendas: number; clientes: number }>

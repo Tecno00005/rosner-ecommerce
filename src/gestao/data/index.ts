@@ -2,12 +2,14 @@ import { EVENTO_GESTAO_ALTERADA, recarregarCatalogo } from '@/catalog/loader'
 import { chaveConexao, lerConexao, type Conexao } from './conexao'
 import { criarCrmSource } from './crmSource'
 import { criarLocalSource } from './localSource'
+import { criarSupabaseSource } from './supabaseSource'
 import type { GestaoDataSource } from './types'
 
 export * from './types'
 export {
   CHAVE_CONEXAO,
   chaveConexao,
+  conexaoPadrao,
   lerConexao,
   salvarConexao,
   testarCrm,
@@ -15,6 +17,19 @@ export {
   type Conexao,
 } from './conexao'
 export { EVENTO_GESTAO_ALTERADA }
+export { hostSupabase, supabaseConfigurado } from './supabaseConfig'
+export { entrar, lerEstadoAuth, ouvirAuth, sair, type EstadoAuth } from './authGestao'
+
+function criarFonte(conexao: Conexao): GestaoDataSource {
+  switch (conexao.modo) {
+    case 'crm':
+      return criarCrmSource(conexao.url, conexao.token)
+    case 'supabase':
+      return criarSupabaseSource()
+    default:
+      return criarLocalSource()
+  }
+}
 
 let memo: { chave: string; fonte: GestaoDataSource } | null = null
 
@@ -22,10 +37,7 @@ let memo: { chave: string; fonte: GestaoDataSource } | null = null
 export function obterFontePara(conexao: Conexao): GestaoDataSource {
   const chave = chaveConexao(conexao)
   if (!memo || memo.chave !== chave) {
-    memo = {
-      chave,
-      fonte: conexao.modo === 'crm' ? criarCrmSource(conexao.url, conexao.token) : criarLocalSource(),
-    }
+    memo = { chave, fonte: criarFonte(conexao) }
   }
   return memo.fonte
 }

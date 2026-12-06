@@ -551,3 +551,10 @@ a.sline__name:hover {
   gap: 14px;
   margin-top: clamp(36px, 5vw, 56px);
 }
+
+/* Modo banco na nuvem: erro ao registrar o pedido (junto ao botão) */
+.checkout__error {
+  margin-top: 12px;
+  font-size: 13px;
+  text-align: center;
+}

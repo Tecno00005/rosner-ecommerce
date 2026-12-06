@@ -615,7 +615,12 @@ export default function ClientesPage() {
         mensagem={
           <p>
             <strong>{excluir?.nome}</strong> será removido do cadastro
-            {fonte.modo === 'crm' ? ' (clientes.txt do CRM)' : ' deste navegador'}. Esta ação não pode ser desfeita.
+            {fonte.modo === 'crm'
+              ? ' (clientes.txt do CRM)'
+              : fonte.modo === 'supabase'
+                ? ' do banco na nuvem'
+                : ' deste navegador'}
+            . Esta ação não pode ser desfeita.
           </p>
         }
       />

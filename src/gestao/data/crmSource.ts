@@ -126,13 +126,13 @@ function idNumerico(id: string, oQue: string): number {
 }
 
 /** produtoId vindo do CRM: '12' → 'crm-12'; ids externos ('rsn-012') ficam como estão. */
-const produtoIdDoCrm = (id: unknown): string => {
+export const produtoIdDoCrm = (id: unknown): string => {
   const s = String(id ?? '')
   return /^\d+$/.test(s) ? `crm-${s}` : s
 }
 
 /** produtoId enviado ao CRM: 'crm-12' → '12'. */
-const produtoIdParaCrm = (id: string): string => {
+export const produtoIdParaCrm = (id: string): string => {
   const m = /^crm-(\d+)$/.exec(id)
   return m ? m[1] : id
 }
@@ -143,7 +143,7 @@ const num = (v: unknown): number => {
   return Number.isFinite(n) ? n : 0
 }
 
-function clienteDoCrm(c: ClienteCRM): Cliente {
+export function clienteDoCrm(c: ClienteCRM): Cliente {
   return {
     id: str(c.id),
     nome: str(c.nome),
@@ -157,7 +157,7 @@ function clienteDoCrm(c: ClienteCRM): Cliente {
   }
 }
 
-function vendaDoCrm(v: VendaCRM): Venda {
+export function vendaDoCrm(v: VendaCRM): Venda {
   return {
     id: str(v.id),
     data: str(v.data),

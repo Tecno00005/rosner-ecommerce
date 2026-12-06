@@ -7,7 +7,9 @@ import {
   lerEstadoLocal,
   produtosEfetivosLocais,
 } from '@/gestao/data/localSource'
-import type { CatalogoPublico, ProdutoGestao } from '@/gestao/data/types'
+import { urlImagemSupabase } from '@/gestao/data/supabaseConfig'
+import { buscarCatalogoSupabase } from '@/gestao/data/supabaseRest'
+import type { CatalogoPublico, OrigemProduto, ProdutoGestao } from '@/gestao/data/types'
 import type { Product } from '@/types'
 import { gestaoParaLoja, normalizarCatalogoPublico, produtoCrmParaGestao } from './mapper'
 import {
@@ -20,7 +22,9 @@ import {
 
 /**
  * Carrega o catálogo da vitrine a partir da fonte ativa:
- * - crm:   GET {url}/api/catalogo (público, sem token) + demonstrativos (se a configuração permitir);
+ * - crm:      GET {url}/api/catalogo (público, sem token) + demonstrativos (se a configuração permitir);
+ * - supabase: vw_produtos (só ativos) + configuracoes.mostrar_demonstrativos, direto do banco na nuvem
+ *             (fetch puro, sem a biblioteca do Supabase) + demonstrativos (se a configuração permitir);
  * - local: catalogo.json publicado + demonstrativos + edições feitas neste navegador.
  * A vitrine nunca fica vazia (cai nos demonstrativos) e nunca bloqueia o primeiro render.
  */
@@ -48,9 +52,13 @@ function finalizar(lista: Product[]): Product[] {
 const paraVitrine = (produtos: ProdutoGestao[]): Product[] =>
   produtos.filter((g) => g.ativo).map((g) => gestaoParaLoja(g, DEMOS_POR_ID.get(g.id)))
 
-function montarCatalogoCrm(url: string, catalogo: CatalogoPublico): Product[] {
-  const urlImagem = (arq: string) => `${url}/img/${encodeURIComponent(arq)}`
-  const cadastrados = catalogo.produtos.map((p) => produtoCrmParaGestao(p, urlImagem, 'crm'))
+/** Catálogo remoto (CRM ou nuvem) → vitrine, com os demonstrativos ao final se permitido. */
+function montarCatalogoRemoto(
+  catalogo: CatalogoPublico,
+  urlImagem: (arq: string) => string,
+  origem: OrigemProduto,
+): Product[] {
+  const cadastrados = catalogo.produtos.map((p) => produtoCrmParaGestao(p, urlImagem, origem))
   const lista = paraVitrine(cadastrados)
   if (catalogo.configuracoes.mostrarDemonstrativos) {
     const ids = new Set(lista.map((p) => p.id))
@@ -59,8 +67,30 @@ function montarCatalogoCrm(url: string, catalogo: CatalogoPublico): Product[] {
   return lista
 }
 
+function montarCatalogoCrm(url: string, catalogo: CatalogoPublico): Product[] {
+  const urlImagem = (arq: string) => `${url}/img/${encodeURIComponent(arq)}`
+  return montarCatalogoRemoto(catalogo, urlImagem, 'crm')
+}
+
+/** Quando o catálogo da nuvem foi carregado com sucesso pela última vez (ms; 0 = nunca). */
+let ultimaCargaNuvem = 0
+/** Ao voltar para a aba, recarrega o catálogo da nuvem se a última carga tiver mais de 60 s. */
+const RECARGA_AO_VOLTAR_MS = 60_000
+
 async function carregar(): Promise<void> {
   const conexao = lerConexao()
+
+  if (conexao.modo === 'supabase') {
+    try {
+      const catalogo = await buscarCatalogoSupabase()
+      aplicar(montarCatalogoRemoto(catalogo, urlImagemSupabase, 'nuvem'), 'supabase')
+      ultimaCargaNuvem = Date.now()
+    } catch (e) {
+      // falha de rede / projeto pausado: mantém o último catálogo (cache) em vez de esvaziar a vitrine
+      console.warn('[ROSNER] Catálogo do banco na nuvem indisponível; mantendo o último catálogo carregado.', e)
+    }
+    return
+  }
 
   if (conexao.modo === 'crm') {
     try {
@@ -145,6 +175,11 @@ export function iniciarCatalogo(): void {
     void recarregarCatalogo()
   })
   window.addEventListener(EVENTO_CONEXAO, () => void recarregarCatalogo())
+  // banco na nuvem: alterações feitas em outro computador aparecem ao voltar para a aba
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || lerConexao().modo !== 'supabase') return
+    if (Date.now() - ultimaCargaNuvem > RECARGA_AO_VOLTAR_MS) void recarregarCatalogo()
+  })
 
   void recarregarCatalogo()
 }

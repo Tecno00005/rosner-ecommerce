@@ -1,11 +1,14 @@
 import { getCatalogo } from '@/catalog/store'
 import { CATEGORY_MAP } from '@/data/categories'
-import type { Order } from '@/types'
+import type { Order, Product } from '@/types'
+import { lerConexao } from './conexao'
 import { hojeISO } from './format'
 import { notificarAlteracao, obterFonte } from './index'
-import type { VendaInput } from './types'
+import { registrarPedidoSiteSupabase, type PedidoSiteSupabase } from './supabaseRest'
+import { ErroGestao, type VendaInput } from './types'
 
 const TIMEOUT_VENDA_SITE_MS = 6000
+const TIMEOUT_PEDIDO_NUVEM_MS = 10000
 
 /** Data local (YYYY-MM-DD) do pedido; cai para hoje se `createdAt` for inválido. */
 function dataDoPedido(createdAt: string): string {
@@ -29,12 +32,73 @@ function comTimeout<T>(promessa: Promise<T>, ms: number): Promise<T> {
   })
 }
 
+/** Nome de exibição da categoria do produto no catálogo atual ("Óculos"), ou ''. */
+function categoriaDoProduto(catalogo: Map<string, Product>, productId: string): string {
+  const produto = catalogo.get(productId)
+  return produto ? (CATEGORY_MAP[produto.category]?.name ?? '') : ''
+}
+
+/**
+ * Registra o pedido no banco na nuvem (RPC pública registrar_pedido_site), para qualquer visitante.
+ * O banco recalcula preço, frete e data e baixa o estoque numa única transação.
+ * LANÇA ErroGestao (mensagem pronta para o cliente, ex.: estoque insuficiente) — o checkout deve
+ * aguardar e só concluir o pedido se der certo. Idempotente pelo número do pedido.
+ *
+ * `repetido: true` = o banco JÁ tinha um pedido com este número e NADA foi gravado agora. Só é
+ * sucesso quando o número foi reaproveitado de uma tentativa anterior deste mesmo cliente; num
+ * número recém-sorteado significa colisão com o pedido de outra pessoa (o checkout sorteia outro).
+ */
+export async function registrarPedidoNaNuvem(order: Order): Promise<{ repetido: boolean }> {
+  const catalogo = new Map(getCatalogo().map((p) => [p.id, p]))
+  const pedido: PedidoSiteSupabase = {
+    pedidoSite: order.id,
+    cliente: {
+      nome: String(order.customer.name ?? '').trim(),
+      email: String(order.customer.email ?? '').trim(),
+      telefone: String(order.customer.phone ?? '').trim(),
+    },
+    itens: order.lines.map((line) => ({
+      produtoId: line.productId,
+      quantidade: line.quantity,
+      precoUnitario: line.unitPrice,
+      produtoNome: line.name,
+      categoria: categoriaDoProduto(catalogo, line.productId),
+      tamanho: line.size ?? '',
+      cor: line.color ?? '',
+    })),
+  }
+  if (!pedido.itens.length) return { repetido: false }
+  let repetido: boolean
+  try {
+    const resposta = await registrarPedidoSiteSupabase(pedido, { timeoutMs: TIMEOUT_PEDIDO_NUVEM_MS })
+    repetido = resposta.repetido
+  } catch (e) {
+    if (e instanceof ErroGestao) throw e
+    throw new ErroGestao('Não foi possível registrar o pedido.', 0)
+  }
+  notificarAlteracao()
+  return { repetido }
+}
+
 /**
  * Registra o pedido da vitrine como venda (canal "site") na fonte ativa — CRM ou demonstração local.
  * NUNCA lança e não deve ser aguardado pelo fluxo do checkout: falhas viram só console.warn.
  * Idempotente: o mesmo `order.id` (pedidoSite) não gera venda duplicada.
+ * No modo banco na nuvem delega a registrarPedidoNaNuvem (o checkout desse modo chama aquela
+ * função diretamente, aguardando o resultado).
  */
 export async function registrarVendaDoSite(order: Order): Promise<void> {
+  if (lerConexao().modo === 'supabase') {
+    try {
+      const { repetido } = await registrarPedidoNaNuvem(order)
+      if (repetido) {
+        console.warn(`[ROSNER] O número ${order.id} já pertencia a outro pedido no banco na nuvem: nada foi gravado.`)
+      }
+    } catch (e) {
+      console.warn('[ROSNER] Pedido do site não foi registrado no banco na nuvem:', e)
+    }
+    return
+  }
   try {
     const catalogo = new Map(getCatalogo().map((p) => [p.id, p]))
     const input: VendaInput = {

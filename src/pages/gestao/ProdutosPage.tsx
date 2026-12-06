@@ -27,6 +27,7 @@ const TOM_ORIGEM: Record<OrigemProduto, TomBadge> = {
   publicado: 'info',
   demonstrativo: 'neutro',
   local: 'ouro',
+  nuvem: 'ouro',
 }
 
 /** Miniatura com fallback (sem imagem ou imagem quebrada → monograma). */
@@ -149,7 +150,9 @@ export default function ProdutosPage() {
         subtitulo={
           fonte.modo === 'crm'
             ? 'Cadastro do CRM local. Produtos inativos não aparecem na vitrine.'
-            : 'Modo demonstração: alterações ficam salvas apenas neste navegador.'
+            : fonte.modo === 'supabase'
+              ? 'Cadastro do banco na nuvem. Produtos inativos não aparecem na vitrine.'
+              : 'Modo demonstração: alterações ficam salvas apenas neste navegador.'
         }
         acoes={
           <Botao variante="primario" to="/gestao/produtos/novo" icone={<Plus size={16} aria-hidden />}>
@@ -401,7 +404,9 @@ export default function ProdutosPage() {
               <p>
                 {fonte.modo === 'crm'
                   ? 'As imagens do produto também são apagadas do CRM. Esta ação não pode ser desfeita. As vendas já registradas mantêm o nome do produto no histórico.'
-                  : confirmacao.produto.origem === 'local'
+                  : fonte.modo === 'supabase'
+                    ? 'As imagens do produto também são apagadas do banco na nuvem. Esta ação não pode ser desfeita. As vendas já registradas mantêm o nome do produto no histórico.'
+                    : confirmacao.produto.origem === 'local'
                     ? 'O produto foi criado neste navegador e será apagado dele.'
                     : 'No modo demonstração o produto é apenas ocultado neste navegador; "Apagar dados locais" em Configurações o traz de volta.'}
               </p>

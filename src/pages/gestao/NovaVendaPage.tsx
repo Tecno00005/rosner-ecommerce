@@ -75,8 +75,9 @@ export default function NovaVendaPage() {
   const clientes = useMemo(() => dados?.clientes ?? [], [dados])
   const porId = useMemo(() => new Map(produtos.map((p) => [p.id, p])), [produtos])
 
-  /** No modo CRM, produtos demonstrativos entram como "item avulso" (sem estoque controlado). */
-  const controlaEstoque = (p: ProdutoGestao) => !(fonte.modo === 'crm' && p.origem === 'demonstrativo')
+  /** Nos modos CRM e nuvem, produtos demonstrativos entram como "item avulso" (sem estoque controlado). */
+  const controlaEstoque = (p: ProdutoGestao) =>
+    !((fonte.modo === 'crm' || fonte.modo === 'supabase') && p.origem === 'demonstrativo')
 
   const qtdNaVenda = (produtoId: string, excetoUid?: number) =>
     linhas.reduce((s, l) => (l.produtoId === produtoId && l.uid !== excetoUid ? s + (parseInt(l.quantidade, 10) || 0) : s), 0)
@@ -258,7 +259,9 @@ export default function NovaVendaPage() {
       subtitulo={
         fonte.modo === 'crm'
           ? 'Registra a venda no CRM local e baixa o estoque dos produtos do CRM.'
-          : 'Modo demonstração: a venda e a baixa de estoque ficam salvas apenas neste navegador.'
+          : fonte.modo === 'supabase'
+            ? 'Registra a venda no banco na nuvem e baixa o estoque dos produtos cadastrados.'
+            : 'Modo demonstração: a venda e a baixa de estoque ficam salvas apenas neste navegador.'
       }
     />
   )

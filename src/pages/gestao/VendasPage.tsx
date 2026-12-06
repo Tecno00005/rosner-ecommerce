@@ -148,7 +148,9 @@ export default function VendasPage() {
         subtitulo={
           fonte.modo === 'crm'
             ? 'Vendas registradas no CRM local (TXT), incluindo pedidos finalizados no site.'
-            : 'Modo demonstração: vendas salvas apenas neste navegador.'
+            : fonte.modo === 'supabase'
+              ? 'Vendas registradas no banco na nuvem, incluindo pedidos finalizados no site.'
+              : 'Modo demonstração: vendas salvas apenas neste navegador.'
         }
         acoes={
           <>
@@ -427,7 +429,9 @@ export default function VendasPage() {
               <p>
                 {fonte.modo === 'crm'
                   ? 'O estoque dos produtos do CRM volta para o cadastro. Itens avulsos (produtos demonstrativos) não movimentam estoque.'
-                  : 'O estoque baixado por esta venda volta para os produtos (dados de exemplo não baixaram estoque).'}
+                  : fonte.modo === 'supabase'
+                    ? 'O estoque dos produtos cadastrados volta para o banco na nuvem. Itens avulsos (produtos demonstrativos) não movimentam estoque.'
+                    : 'O estoque baixado por esta venda volta para os produtos (dados de exemplo não baixaram estoque).'}
               </p>
               <p className="gst-muted">
                 O cancelamento não pode ser desfeito: a venda continua no histórico como cancelada e sai das somas.

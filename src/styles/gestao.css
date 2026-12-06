@@ -1809,3 +1809,66 @@
     transition: visibility 0s;
   }
 }
+
+/* ───────────── Acesso no modo banco na nuvem (login, sem permissão) ───────────── */
+.gst.gst-acesso {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+}
+.gst-acesso__main {
+  width: 100%;
+  max-width: 420px;
+}
+.gst-acesso__main:focus {
+  outline: none;
+}
+.gst-acesso__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.gst-acesso__brand .logo {
+  --logo-h: 34px;
+}
+.gst-acesso__body {
+  margin-top: 18px;
+}
+.gst-acesso__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gst-acesso__alerta:empty {
+  display: none;
+}
+.gst-acesso__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 14px;
+  padding: 0 4px;
+}
+
+/* Conta logada (rodapé da barra lateral) */
+.gst-nav__conta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--gst-border);
+}
+.gst-nav__email {
+  padding: 4px 12px 0;
+  font-size: 12.5px;
+  color: var(--gst-faint);
+  overflow-wrap: anywhere;
+}
+.gst-nav__link--sair {
+  width: 100%;
+  text-align: left;
+}

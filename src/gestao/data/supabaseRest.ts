@@ -1,0 +1,212 @@
+import { normalizarCatalogoPublico, normalizarProdutoCrm } from '@/catalog/mapper'
+import { agoraLocalISO } from './format'
+import { CONFIG_SUPABASE, cabecalhosSupabase } from './supabaseConfig'
+import { ErroGestao, type CatalogoPublico, type ProdutoCRM } from './types'
+
+/**
+ * Chamadas leves ao Supabase para a VITRINE (catálogo + checkout), com `fetch` puro:
+ * a biblioteca @supabase/supabase-js não entra no bundle principal do site.
+ * Roda sempre como visitante (anon): a RLS do banco só deixa ler produtos ativos e a coluna
+ * pública de configurações, e chamar a RPC do checkout.
+ */
+
+export const TIMEOUT_SUPABASE_MS = 8000
+/** Limite de linhas por resposta da API do Supabase (PostgREST max-rows padrão). */
+export const PAGINA_SUPABASE = 1000
+
+export const MENSAGEM_SEM_CONEXAO_NUVEM = 'Não foi possível falar com o banco na nuvem. Verifique sua internet.'
+export const MENSAGEM_NUVEM_NAO_CONFIGURADA = 'O banco na nuvem não está configurado neste site.'
+
+/** Colunas lidas da view vw_produtos (vitrine e gestão usam as mesmas). */
+export const COLUNAS_VW_PRODUTOS =
+  'id,nome,slug,categoria,subcategoria,preco,preco_promo,estoque,marca,descricao,ativo,destaque,novidade,' +
+  'genero,tamanhos,cores,imagens,cadastrado_em,atualizado_em'
+
+/** timestamptz do banco → 'YYYY-MM-DDTHH:MM:SS' no fuso local (mesmo formato do CRM). */
+export function dataHoraLocal(valor: unknown): string {
+  if (typeof valor !== 'string' || !valor) return ''
+  const d = new Date(valor)
+  return Number.isNaN(d.getTime()) ? valor : agoraLocalISO(d)
+}
+
+/** Linha da vw_produtos → ProdutoCRM (imagens = caminhos no bucket, ex.: '12/12_abc.jpg'). */
+export function linhaParaProdutoCrm(linha: unknown): ProdutoCRM | null {
+  if (!linha || typeof linha !== 'object') return null
+  const r = linha as Record<string, unknown>
+  return normalizarProdutoCrm({
+    id: r.id,
+    nome: r.nome,
+    categoria: r.categoria,
+    subcategoria: r.subcategoria,
+    preco: r.preco == null ? 0 : Number(r.preco),
+    precoPromo: r.preco_promo == null ? null : Number(r.preco_promo),
+    estoque: r.estoque,
+    imagens: Array.isArray(r.imagens) ? r.imagens : [],
+    cadastradoEm: dataHoraLocal(r.cadastrado_em),
+    atualizadoEm: dataHoraLocal(r.atualizado_em) || dataHoraLocal(r.cadastrado_em),
+    marca: r.marca,
+    descricao: r.descricao,
+    ativo: r.ativo,
+    destaque: r.destaque,
+    novidade: r.novidade,
+    genero: r.genero,
+    tamanhos: Array.isArray(r.tamanhos) ? r.tamanhos : [],
+    cores: Array.isArray(r.cores) ? r.cores : [],
+    slug: r.slug,
+  })
+}
+
+interface OpcoesRest {
+  metodo?: 'GET' | 'POST'
+  corpo?: unknown
+  timeoutMs?: number
+}
+
+/** fetch com timeout (AbortController) e cabeçalhos públicos. Falha de rede → ErroGestao amigável. */
+async function requisitarRest(caminho: string, opcoes: OpcoesRest = {}): Promise<Response> {
+  if (!CONFIG_SUPABASE) throw new ErroGestao(MENSAGEM_NUVEM_NAO_CONFIGURADA, 0)
+  const { metodo = 'GET', corpo, timeoutMs = TIMEOUT_SUPABASE_MS } = opcoes
+  const headers: Record<string, string> = { ...cabecalhosSupabase(), Accept: 'application/json' }
+  if (corpo !== undefined) headers['Content-Type'] = 'application/json'
+
+  const controle = new AbortController()
+  const timer = window.setTimeout(() => controle.abort(), timeoutMs)
+  try {
+    return await fetch(`${CONFIG_SUPABASE.url}${caminho}`, {
+      method: metodo,
+      headers,
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      mode: 'cors',
+      cache: 'no-store',
+      credentials: 'omit',
+      signal: controle.signal,
+    })
+  } catch {
+    throw new ErroGestao(MENSAGEM_SEM_CONEXAO_NUVEM, 0)
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
+
+/** Lê o corpo JSON (ou null). Falha ao ler o corpo (conexão caiu no meio) → mensagem de rede. */
+async function lerJson(resposta: Response): Promise<unknown> {
+  let texto: string
+  try {
+    texto = await resposta.text()
+  } catch {
+    throw new ErroGestao(MENSAGEM_SEM_CONEXAO_NUVEM, 0)
+  }
+  if (!texto) return null
+  try {
+    return JSON.parse(texto) as unknown
+  } catch {
+    return null
+  }
+}
+
+/** Erro do PostgREST: { code, message, details, hint }. */
+function erroPostgrest(dados: unknown): { code: string; message: string } {
+  const r = dados && typeof dados === 'object' ? (dados as Record<string, unknown>) : {}
+  return {
+    code: typeof r.code === 'string' ? r.code : '',
+    message: typeof r.message === 'string' ? r.message : '',
+  }
+}
+
+async function getJson(caminho: string): Promise<unknown> {
+  const resposta = await requisitarRest(caminho)
+  const dados = await lerJson(resposta)
+  if (!resposta.ok) {
+    const { code, message } = erroPostgrest(dados)
+    // mensagens 'PTxxx' são as amigáveis escritas no banco; o resto é técnico
+    throw new ErroGestao(
+      /^PT\d{3}$/.test(code) && message ? message : `O banco na nuvem respondeu com erro (${resposta.status}).`,
+      resposta.status,
+    )
+  }
+  return dados
+}
+
+/* ───────────── Catálogo da vitrine ───────────── */
+
+async function buscarLinhasProdutos(): Promise<unknown[]> {
+  const todas: unknown[] = []
+  // pagina de 1000 em 1000 até vir uma página incompleta (limite de segurança: 100 mil produtos)
+  for (let offset = 0; offset < 100 * PAGINA_SUPABASE; offset += PAGINA_SUPABASE) {
+    const dados = await getJson(
+      `/rest/v1/vw_produtos?select=${COLUNAS_VW_PRODUTOS}&ativo=is.true&order=id.asc` +
+        `&limit=${PAGINA_SUPABASE}&offset=${offset}`,
+    )
+    const lote = Array.isArray(dados) ? dados : []
+    todas.push(...lote)
+    if (lote.length < PAGINA_SUPABASE) break
+  }
+  return todas
+}
+
+async function buscarMostrarDemonstrativos(): Promise<boolean> {
+  // o visitante só pode ler ESTA coluna (e o id) de configuracoes
+  const dados = await getJson('/rest/v1/configuracoes?select=mostrar_demonstrativos&id=is.true')
+  const linha = Array.isArray(dados) ? (dados[0] as Record<string, unknown> | undefined) : undefined
+  return linha?.mostrar_demonstrativos !== false
+}
+
+/**
+ * Catálogo público lido direto do banco (só produtos ativos), no mesmo formato do catalogo.json.
+ * Lança ErroGestao em falha (o loader mantém o último catálogo carregado).
+ */
+export async function buscarCatalogoSupabase(): Promise<CatalogoPublico> {
+  const [linhas, mostrarDemonstrativos] = await Promise.all([
+    buscarLinhasProdutos(),
+    // sem a configuração, vale o padrão (mostrar), como no CRM
+    buscarMostrarDemonstrativos().catch(() => true),
+  ])
+  const produtos = linhas.map(linhaParaProdutoCrm).filter((p): p is ProdutoCRM => p !== null)
+  return normalizarCatalogoPublico({
+    versao: 1,
+    geradoEm: null,
+    configuracoes: { mostrarDemonstrativos },
+    produtos,
+  })
+}
+
+/* ───────────── Checkout ───────────── */
+
+export interface PedidoSiteSupabase {
+  pedidoSite: string
+  cliente: { nome: string; email: string; telefone: string }
+  itens: Array<{
+    produtoId: string
+    quantidade: number
+    precoUnitario: number
+    produtoNome: string
+    categoria: string
+    tamanho: string
+    cor: string
+  }>
+}
+
+/**
+ * Registra o pedido do checkout pela RPC pública `registrar_pedido_site` (anon).
+ * O banco define preço, frete, data, canal e pagamento; é idempotente pelo número do pedido e
+ * recusa estoque insuficiente (409). Lança ErroGestao com mensagem pronta para o cliente.
+ */
+export async function registrarPedidoSiteSupabase(
+  p: PedidoSiteSupabase,
+  opcoes: { timeoutMs?: number } = {},
+): Promise<{ ok: true; repetido: boolean }> {
+  const resposta = await requisitarRest('/rest/v1/rpc/registrar_pedido_site', {
+    metodo: 'POST',
+    corpo: { p_pedido: p },
+    timeoutMs: opcoes.timeoutMs ?? TIMEOUT_SUPABASE_MS,
+  })
+  const dados = await lerJson(resposta)
+  if (!resposta.ok) {
+    const { code, message } = erroPostgrest(dados)
+    // só as mensagens escritas no banco (códigos PTxxx) são exibidas; erros técnicos ficam genéricos
+    const amigavel = /^PT\d{3}$/.test(code) ? message : ''
+    throw new ErroGestao(amigavel || 'Não foi possível registrar o pedido.', resposta.status)
+  }
+  const r = dados && typeof dados === 'object' ? (dados as Record<string, unknown>) : {}
+  return { ok: true, repetido: r.repetido === true }
+}
