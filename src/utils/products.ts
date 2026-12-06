@@ -1,15 +1,49 @@
-import { PRODUCTS } from '@/data/products'
+import { getCatalogo, getVersaoCatalogo } from '@/catalog/store'
 import { CATEGORY_IDS, CATEGORY_MAP } from '@/data/categories'
 import type { CategoryId, Product, SortOption } from '@/types'
 import { currentPrice, isOnSale, normalizeText } from './format'
 
+/* ───────────── Índices do catálogo ───────────── */
+
+interface Indices {
+  versao: number
+  lista: Product[]
+  byId: Map<string, Product>
+  bySlug: Map<string, Product>
+  haystacks: Map<string, string>
+  brands?: string[]
+  priceBounds?: { min: number; max: number }
+}
+
+const haystack = (p: Product): string =>
+  normalizeText(
+    `${p.name} ${p.brand} ${CATEGORY_MAP[p.category]?.name ?? ''} ${p.subcategory} ${p.gender}`,
+  )
+
+let indices: Indices | null = null
+
+/**
+ * Índices recalculados sob demanda: só quando a versão do catálogo (ou a própria lista) muda —
+ * nunca a cada chamada. Marcas e faixa de preço são calculadas na primeira leitura.
+ */
+function getIndices(): Indices {
+  const versao = getVersaoCatalogo()
+  const lista = getCatalogo()
+  if (indices && indices.versao === versao && indices.lista === lista) return indices
+  indices = {
+    versao,
+    lista,
+    byId: new Map(lista.map((p) => [p.id, p])),
+    bySlug: new Map(lista.map((p) => [p.slug, p])),
+    haystacks: new Map(lista.map((p) => [p.id, haystack(p)])),
+  }
+  return indices
+}
+
 /* ───────────── Acesso ───────────── */
 
-const BY_ID = new Map(PRODUCTS.map((p) => [p.id, p]))
-const BY_SLUG = new Map(PRODUCTS.map((p) => [p.slug, p]))
-
-export const getProductById = (id: string): Product | undefined => BY_ID.get(id)
-export const getProductBySlug = (slug: string): Product | undefined => BY_SLUG.get(slug)
+export const getProductById = (id: string): Product | undefined => getIndices().byId.get(id)
+export const getProductBySlug = (slug: string): Product | undefined => getIndices().bySlug.get(slug)
 
 /**
  * Curadorias da home (Selection, New Drop, Mais desejados) refletem o posicionamento
@@ -18,23 +52,25 @@ export const getProductBySlug = (slug: string): Product | undefined => BY_SLUG.g
  */
 export const isHomeCurated = (p: Product): boolean => p.gender !== 'feminino'
 
-export const getSelection = (): Product[] => PRODUCTS.filter((p) => p.selection && isHomeCurated(p))
+export const getSelection = (): Product[] =>
+  getCatalogo().filter((p) => p.selection && isHomeCurated(p))
 
 export const getNewArrivals = (limit = 12): Product[] =>
-  [...PRODUCTS]
+  [...getCatalogo()]
     .filter((p) => p.isNew && isHomeCurated(p))
     .sort((a, b) => b.releasedAt.localeCompare(a.releasedAt))
     .slice(0, limit)
 
 /** "Os mais desejados" da home: fora da Selection, abaixo de R$ 3.000, por popularidade. */
 export const getMostWanted = (limit = 8): Product[] =>
-  [...PRODUCTS]
+  [...getCatalogo()]
     .filter((p) => !p.selection && p.price < 3000 && isHomeCurated(p))
     .sort((a, b) => b.reviews * b.rating - a.reviews * a.rating)
     .slice(0, limit)
 
 export function getRelated(product: Product, limit = 4): Product[] {
-  return PRODUCTS.filter((p) => p.id !== product.id)
+  return getCatalogo()
+    .filter((p) => p.id !== product.id)
     .map((p) => ({
       p,
       score:
@@ -71,27 +107,34 @@ export const DEFAULT_FILTERS: ShopFilters = {
   onlyNew: false,
 }
 
-export const ALL_BRANDS: string[] = Array.from(new Set(PRODUCTS.map((p) => p.brand))).sort(
-  (a, b) => a.localeCompare(b, 'pt-BR'),
-)
-
-const prices = PRODUCTS.map(currentPrice)
-export const PRICE_BOUNDS = {
-  min: Math.floor(Math.min(...prices) / 10) * 10,
-  max: Math.ceil(Math.max(...prices) / 500) * 500,
+/** Marcas presentes no catálogo atual, em ordem alfabética (pt-BR). */
+export function getAllBrands(): string[] {
+  const idx = getIndices()
+  if (!idx.brands) {
+    idx.brands = Array.from(new Set(idx.lista.map((p) => p.brand))).sort((a, b) =>
+      a.localeCompare(b, 'pt-BR'),
+    )
+  }
+  return idx.brands
 }
 
-const haystack = (p: Product): string =>
-  normalizeText(
-    `${p.name} ${p.brand} ${CATEGORY_MAP[p.category].name} ${p.subcategory} ${p.gender}`,
-  )
-
-const HAYSTACKS = new Map(PRODUCTS.map((p) => [p.id, haystack(p)]))
+/** Limites do controle de preço (arredondados), calculados sobre o catálogo atual. */
+export function getPriceBounds(): { min: number; max: number } {
+  const idx = getIndices()
+  if (!idx.priceBounds) {
+    const prices = idx.lista.map(currentPrice).filter((n) => Number.isFinite(n) && n > 0)
+    // escala logarítmica do slider: mínimo > 0 e máximo > mínimo, mesmo com catálogo atípico
+    const min = prices.length ? Math.max(10, Math.floor(Math.min(...prices) / 10) * 10) : 10
+    const maxBruto = prices.length ? Math.ceil(Math.max(...prices) / 500) * 500 : 500
+    idx.priceBounds = { min, max: maxBruto > min ? maxBruto : Math.ceil((min + 1) / 500) * 500 }
+  }
+  return idx.priceBounds
+}
 
 export function matchesQuery(p: Product, q: string): boolean {
   const tokens = normalizeText(q).split(/\s+/).filter(Boolean)
   if (tokens.length === 0) return true
-  const hay = HAYSTACKS.get(p.id) ?? haystack(p)
+  const hay = getIndices().haystacks.get(p.id) ?? haystack(p)
   return tokens.every((t) => hay.includes(t))
 }
 
@@ -151,12 +194,13 @@ export function parseFilters(sp: URLSearchParams): ShopFilters {
     return Number.isFinite(n) ? n : null
   }
   const sort = sp.get('ordem') as SortOption | null
+  const brands = getAllBrands()
   return {
     q: sp.get('q') ?? '',
     categories: list('categoria').filter((c): c is CategoryId =>
       (CATEGORY_IDS as string[]).includes(c),
     ),
-    brands: list('marca').filter((b) => ALL_BRANDS.includes(b)),
+    brands: list('marca').filter((b) => brands.includes(b)),
     min: num('min'),
     max: num('max'),
     sort: sort && VALID_SORTS.includes(sort) ? sort : 'relevance',

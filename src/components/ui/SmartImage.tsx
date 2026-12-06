@@ -39,7 +39,8 @@ function SmartImageInner({
   label,
   style,
 }: SmartImageProps) {
-  const [status, setStatus] = useState<Status>('loading')
+  // Sem origem (produto cadastrado sem foto): já nasce no fallback com monograma.
+  const [status, setStatus] = useState<Status>(() => (src ? 'loading' : 'error'))
   const ref = useRef<HTMLImageElement>(null)
 
   // Imagens já em cache disparam `load` antes da hidratação: confere manualmente.
@@ -49,7 +50,7 @@ function SmartImageInner({
   }, [])
 
   const widths = WIDTHS.filter((w) => w <= maxWidth)
-  const srcSet = widths.map((w) => `${sized(src, w)} ${w}w`).join(', ')
+  const srcSet = src ? widths.map((w) => `${sized(src, w)} ${w}w`).join(', ') : ''
 
   return (
     <span className={cx('simg', `simg--${status}`, className)} style={style}>

@@ -63,6 +63,9 @@ export default function ProductDetails({ product }: { product: Product }) {
   const category = CATEGORY_MAP[product.category]
   const stockPct = Math.min(100, Math.round((product.stock / 40) * 100))
   const maxQty = Math.max(1, Math.min(product.stock, 10))
+  const soldOut = product.stock <= 0
+  // Produtos demonstrativos (rsn-*) têm estoque fictício; os cadastrados no CRM, estoque real.
+  const stockNote = product.id.startsWith('rsn-') ? ' (estoque fictício)' : ''
 
   const onMove = (e: MouseEvent<HTMLDivElement>) => {
     const el = mainRef.current
@@ -136,14 +139,14 @@ export default function ProductDetails({ product }: { product: Product }) {
             style={{ '--zx': '50%', '--zy': '50%' } as CSSProperties}
           >
             <motion.div
-              key={product.gallery[active]}
+              key={product.gallery[active] ?? product.image}
               className="pdp__main-img"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.45 }}
             >
               <SmartImage
-                src={product.gallery[active]}
+                src={product.gallery[active] ?? product.image}
                 alt={`${product.name} — foto ${active + 1}`}
                 maxWidth={1400}
                 sizes="(max-width: 900px) 100vw, 50vw"
@@ -163,13 +166,16 @@ export default function ProductDetails({ product }: { product: Product }) {
           </Link>
           <h1 className="pdp__title">{product.name}</h1>
 
-          <div className="pdp__rating">
-            <Stars value={product.rating} />
-            <span>
-              {product.rating.toFixed(1)} · {product.reviews} avaliações{' '}
-              <em>(demonstrativas)</em>
-            </span>
-          </div>
+          {/* Produtos cadastrados no CRM não têm avaliações: nada de nota inventada */}
+          {product.reviews > 0 && (
+            <div className="pdp__rating">
+              <Stars value={product.rating} />
+              <span>
+                {product.rating.toFixed(1)} · {product.reviews} avaliações{' '}
+                <em>(demonstrativas)</em>
+              </span>
+            </div>
+          )}
 
           <PriceTag product={product} size="lg" showInstallments className="pdp__price" />
           <p className="pdp__pix">
@@ -236,11 +242,12 @@ export default function ProductDetails({ product }: { product: Product }) {
               size="lg"
               className="pdp__add"
               icon={<ShoppingBag size={18} aria-hidden />}
+              disabled={soldOut}
               onClick={() => {
                 add()
               }}
             >
-              ADICIONAR À SACOLA
+              {soldOut ? 'ESGOTADO' : 'ADICIONAR À SACOLA'}
             </Button>
             <button
               type="button"
@@ -252,16 +259,18 @@ export default function ProductDetails({ product }: { product: Product }) {
               <Heart size={20} aria-hidden fill={fav ? 'currentColor' : 'none'} />
             </button>
           </div>
-          <Button variant="outline" size="lg" full onClick={buyNow}>
+          <Button variant="outline" size="lg" full onClick={buyNow} disabled={soldOut}>
             COMPRAR AGORA
           </Button>
 
           <div className="pdp__stock">
             <div className="pdp__stock-row">
               <span className={cx('pdp__stock-dot', product.stock <= 5 && 'is-low')} aria-hidden />
-              {product.stock <= 5
-                ? `Últimas ${product.stock} unidades (estoque fictício)`
-                : `Disponível · ${product.stock} unidades (estoque fictício)`}
+              {soldOut
+                ? 'Esgotado no momento'
+                : product.stock <= 5
+                  ? `Últimas ${product.stock} unidades${stockNote}`
+                  : `Disponível · ${product.stock} unidades${stockNote}`}
             </div>
             <div className="pdp__stock-bar" aria-hidden>
               <span style={{ width: `${Math.max(8, stockPct)}%` }} />

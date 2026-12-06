@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { useVersaoCatalogo } from '@/catalog/store'
 import { CATEGORY_MAP } from '@/data/categories'
 import type { Product } from '@/types'
 import { cx, pad } from '@/utils/format'
@@ -54,9 +56,16 @@ function SelectionCard({ product, index, lead }: { product: Product; index: numb
 
 /** "THE ROSNER SELECTION" — curadoria com cards editoriais maiores. */
 export default function FeaturedProducts() {
-  const all = getSelection()
-  const lead = all.find((p) => p.id === LEAD_ID) ?? all[0]
-  const rest = all.filter((p) => p.id !== lead.id).slice(0, 4)
+  const versao = useVersaoCatalogo()
+  const { lead, rest } = useMemo(() => {
+    void versao // re-deriva quando o catálogo muda
+    const all = getSelection()
+    const first = all.find((p) => p.id === LEAD_ID) ?? all[0]
+    return { lead: first, rest: first ? all.filter((p) => p.id !== first.id).slice(0, 4) : [] }
+  }, [versao])
+
+  // Catálogo sem peças de curadoria: a seção não aparece (em vez de quebrar a home).
+  if (!lead) return null
 
   return (
     <section className="section selection" aria-labelledby="selection-title">

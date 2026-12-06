@@ -9,7 +9,8 @@ export default function ProductBadges({ product, showLow = true }: { product: Pr
       {product.isNew && <span className="badge badge--new">New drop</span>}
       {product.selection && <span className="badge badge--exclusive">Exclusive</span>}
       {sale && <span className="badge badge--sale">−{discountPercent(product)}%</span>}
-      {showLow && product.stock <= 5 && <span className="badge badge--low">Últimas</span>}
+      {showLow && product.stock <= 0 && <span className="badge badge--low">Esgotado</span>}
+      {showLow && product.stock > 0 && product.stock <= 5 && <span className="badge badge--low">Últimas</span>}
     </div>
   )
 }

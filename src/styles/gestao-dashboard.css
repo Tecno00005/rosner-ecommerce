@@ -1,0 +1,1164 @@
+/* ROSNER — Gestão: dashboard, gráficos (SVG próprio) e telas de vendas.
+   Prefixos: gst-dash-* (dashboard), gst-chart-* (gráficos), gst-venda-* (vendas).
+   Depende dos tokens de tokens.css e das variáveis --gst-* de gestao.css. */
+
+/* ───────────── Paleta dos gráficos (tema escuro, validada — ver charts/base.ts) ───────────── */
+:root {
+  --gst-serie-1: #c0953f; /* ouro (dourado da marca ajustado à faixa de luminosidade) */
+  --gst-serie-2: #338ced; /* azul */
+  --gst-serie-3: #00a888; /* verde-água */
+  --gst-serie-4: #9887ef; /* violeta */
+  --gst-serie-5: #e24d8b; /* magenta */
+  --gst-serie-outros: #66615a; /* neutro quente ("Outro"/"Outros") */
+  --gst-chart-grade: rgba(244, 242, 238, 0.07);
+  --gst-chart-eixo: rgba(244, 242, 238, 0.24);
+  --gst-chart-tinta: #8a8a8a; /* ticks e eixos: ≥ 5:1 sobre as superfícies da gestão */
+}
+
+/* ═════════════════════════════ Gráficos ═════════════════════════════ */
+.gst-chart {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+}
+.gst-chart-svg {
+  display: block;
+  overflow: visible;
+}
+.gst-chart-plot {
+  position: relative;
+  width: 100%;
+  border-radius: var(--gst-radius, 6px);
+  touch-action: pan-y;
+}
+.gst-chart-plot:focus-visible,
+.gst-chart-barras:focus-visible,
+.gst-chart-donut:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 4px;
+}
+
+/* marcas */
+.gst-chart-grade {
+  stroke: var(--gst-chart-grade);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.gst-chart-base {
+  stroke: var(--gst-chart-eixo);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.gst-chart-tick {
+  fill: var(--gst-chart-tinta);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.gst-chart-linha {
+  fill: none;
+  stroke: var(--gst-serie-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.gst-chart-ponto {
+  fill: var(--gst-serie-1);
+  stroke: var(--gst-surface, #0d0d0d); /* anel de 2 px na cor da superfície */
+  stroke-width: 2;
+}
+.gst-chart-ponto--ativo {
+  fill: var(--gold-light);
+}
+.gst-chart-rotulo {
+  fill: var(--ice);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.gst-chart-mira {
+  stroke: rgba(244, 242, 238, 0.32);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+/* tooltip (valor em destaque, rótulo secundário) */
+.gst-chart-tooltip {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 120px;
+  max-width: 260px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--gst-muted, #a3a3a3);
+  border: 1px solid var(--gst-border-strong, rgba(244, 242, 238, 0.16));
+  border-radius: var(--gst-radius, 6px);
+  background: var(--black-4);
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  transform: translate(12px, -50%);
+}
+.gst-chart-tooltip.is-esquerda {
+  transform: translate(calc(-100% - 12px), -50%);
+}
+.gst-chart-tooltip__valor {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gst-chart-tooltip__rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gst-chart-tooltip__extra {
+  color: var(--gst-faint, #8a8a8a);
+}
+.gst-chart-chave {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.gst-chart-chave--linha {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--gst-serie-1);
+}
+
+/* alternativa textual */
+.gst-chart-tabela {
+  margin-top: 10px;
+  font-size: 12.5px;
+}
+.gst-chart-tabela summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gst-muted, #a3a3a3);
+  cursor: pointer;
+  border-radius: 3px;
+}
+.gst-chart-tabela summary:hover {
+  color: var(--gold-light);
+}
+.gst-chart-tabela__scroll {
+  max-height: 280px;
+  margin-top: 8px;
+  overflow: auto;
+  border: 1px solid var(--gst-border, rgba(244, 242, 238, 0.09));
+  border-radius: var(--gst-radius, 6px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-deep) transparent;
+}
+.gst-chart-tabela table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.gst-chart-tabela th,
+.gst-chart-tabela td {
+  padding: 6px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line-ghost);
+}
+.gst-chart-tabela thead th {
+  position: sticky;
+  top: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gst-muted, #a3a3a3);
+  background: var(--black-3);
+}
+.gst-chart-tabela tbody th {
+  font-weight: 500;
+  color: var(--ice);
+}
+.gst-chart-tabela td {
+  color: var(--gst-muted, #a3a3a3);
+}
+.gst-chart-tabela .gst-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gst-chart-nota,
+.gst-chart-vazio {
+  font-size: 12.5px;
+  color: var(--gst-muted, #a3a3a3);
+}
+.gst-chart-nota {
+  margin-top: 8px;
+}
+.gst-chart-vazio {
+  padding: 18px 0;
+  text-align: center;
+}
+
+/* ───────────── BarList (ranking horizontal) ───────────── */
+.gst-chart-barras {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: var(--gst-radius, 6px);
+}
+.gst-chart-barra {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 42%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  transition: background var(--t-fast), opacity var(--t-fast);
+}
+.gst-chart-barra.is-ativo {
+  background: rgba(244, 242, 238, 0.035);
+}
+.gst-chart-barra.is-apagado {
+  opacity: 0.55;
+}
+.gst-chart-barra__nome {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gst-chart-barra__texto,
+.gst-chart-barra__detalhe {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gst-chart-barra__texto {
+  font-size: 13px;
+  color: var(--ice);
+}
+.gst-chart-barra__detalhe {
+  font-size: 11.5px;
+  color: var(--gst-faint, #8a8a8a);
+}
+.gst-chart-barra__trilho {
+  position: relative;
+  height: 10px;
+  border-left: 1px solid var(--gst-chart-eixo); /* linha de base única */
+}
+.gst-chart-barra__fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0; /* ponta arredondada, base reta */
+  background: var(--gst-serie-1);
+  transition: width var(--t-med) var(--ease), filter var(--t-fast);
+}
+.gst-chart-barra.is-ativo .gst-chart-barra__fill {
+  filter: brightness(1.18);
+}
+.gst-chart-barra__valor {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ice);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.gst-chart-tooltip--barra {
+  top: auto;
+  right: 6px;
+  bottom: calc(100% - 2px);
+  left: auto;
+  transform: none;
+}
+
+/* ───────────── DonutChart ───────────── */
+.gst-chart--donut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.gst-chart-donut {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  flex: none;
+  border-radius: 50%;
+}
+.gst-chart-donut .gst-chart-svg {
+  width: 100%;
+  height: 100%;
+}
+.gst-chart-fatia {
+  transition: opacity var(--t-fast), filter var(--t-fast);
+}
+.gst-chart-fatia.is-ativo {
+  filter: brightness(1.15);
+}
+.gst-chart-fatia.is-apagado {
+  opacity: 0.35;
+}
+.gst-chart-donut__centro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 34px;
+  text-align: center;
+  pointer-events: none;
+}
+.gst-chart-donut__centro strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ice);
+}
+.gst-chart-donut__centro span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gst-muted, #a3a3a3);
+}
+.gst-chart-tooltip--donut {
+  min-width: 150px;
+}
+.gst-chart-legenda {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 2px;
+}
+.gst-chart-legenda li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto 52px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px;
+  font-size: 13px;
+  border-radius: 4px;
+  transition: background var(--t-fast), opacity var(--t-fast);
+}
+.gst-chart-legenda li.is-ativo {
+  background: rgba(244, 242, 238, 0.035);
+}
+.gst-chart-legenda li.is-apagado {
+  opacity: 0.6;
+}
+.gst-chart-legenda__amostra {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.gst-chart-legenda__nome {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ice);
+}
+.gst-chart-legenda__nome small {
+  font-size: 11.5px;
+  color: var(--gst-faint, #8a8a8a);
+}
+.gst-chart-legenda__valor,
+.gst-chart-legenda__pct {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.gst-chart-legenda__valor {
+  color: var(--ice);
+}
+.gst-chart-legenda__pct {
+  color: var(--gst-muted, #a3a3a3);
+}
+
+/* ───────────── Sparkline ───────────── */
+.gst-chart-spark {
+  width: 100%;
+}
+.gst-chart-spark svg {
+  display: block;
+  overflow: visible;
+}
+.gst-chart-spark__linha {
+  fill: none;
+  stroke: rgba(244, 242, 238, 0.32); /* desênfase */
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.gst-chart-spark__ponto {
+  fill: var(--gst-serie-1); /* período atual no acento */
+  stroke: var(--gst-surface-2, #131313);
+  stroke-width: 2;
+}
+
+/* ═════════════════════════════ Dashboard ═════════════════════════════ */
+.gst-dash > * + *,
+.gst-venda-lista > * + * {
+  margin-top: 16px;
+}
+/* recarregando: mantém o quadro anterior, esmaecido (sem esqueleto, sem pulo de layout) */
+.gst-dash.is-atualizando .gst-dash-kpis,
+.gst-dash.is-atualizando .gst-dash-grid,
+.gst-venda-lista.is-atualizando .gst-card {
+  opacity: 0.6;
+  transition: opacity var(--t-fast);
+}
+
+/* filtros */
+.gst-dash-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--gst-border);
+  border-radius: var(--gst-radius);
+  background: var(--gst-surface);
+}
+.gst-dash-filtros__selects {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  max-width: 100%;
+}
+.gst-dash-filtros__selects .gst-filter {
+  flex: 0 0 auto;
+  width: 170px;
+}
+.gst-dash-periodo {
+  display: flex;
+  flex: 1 1 480px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.gst-dash-periodo__presets,
+.gst-dash-toggle {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 2px;
+  overflow-x: auto;
+  border: 1px solid var(--gst-border-strong);
+  border-radius: var(--gst-radius);
+  background: var(--black-2);
+  scrollbar-width: none;
+}
+.gst-dash-periodo__presets::-webkit-scrollbar {
+  display: none;
+}
+.gst-dash-seg {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--gst-muted);
+  border-radius: 4px;
+  transition: color var(--t-fast), background var(--t-fast);
+}
+.gst-dash-toggle .gst-dash-seg {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.gst-dash-seg:hover {
+  color: var(--ice);
+  background: rgba(244, 242, 238, 0.05);
+}
+.gst-dash-seg.is-ativo {
+  font-weight: 650;
+  color: #0b0904;
+  background: var(--gold);
+}
+.gst-dash-seg:focus-visible {
+  outline-offset: -2px;
+}
+.gst-dash-periodo__custom {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.gst-dash-periodo__lbl {
+  font-size: 12.5px;
+  color: var(--gst-muted);
+}
+.gst-dash-data {
+  width: 150px;
+  height: 34px;
+  color-scheme: dark;
+}
+.gst-dash-periodo__legenda {
+  flex-basis: 100%;
+  font-size: 12.5px;
+  color: var(--gst-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* KPIs com tendência */
+.gst-dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 1600px) {
+  .gst-dash-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.gst-dash-kpi {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--gst-border);
+  border-radius: var(--gst-radius);
+  background: var(--gst-surface-2);
+}
+.gst-dash-kpi .gst-kpi {
+  flex: 1;
+  border: 0;
+  background: transparent;
+}
+.gst-dash-kpi .gst-kpi__value {
+  font-variant-numeric: normal; /* número grande isolado: algarismos proporcionais */
+}
+.gst-dash-kpi .gst-chart-spark {
+  padding: 0 14px 10px;
+}
+.gst-dash-nota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 12.5px;
+  color: var(--gst-muted);
+}
+.gst-dash-nota svg {
+  color: var(--gst-warn);
+}
+.gst-dash-nota a,
+.gst-dash-link {
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.gst-dash-nota a:hover,
+.gst-dash-link:hover {
+  color: var(--ice);
+}
+.gst-dash-link {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* grade de cartões */
+.gst-dash-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.gst-dash-grid > * + * {
+  margin-top: 0;
+}
+.gst-dash-span-12 {
+  grid-column: span 12;
+}
+.gst-dash-span-6 {
+  grid-column: span 6;
+}
+.gst-dash-span-4 {
+  grid-column: span 4;
+}
+.gst-dash-pad {
+  padding: 18px;
+}
+.gst-dash-trunc {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+td.gst-dash-cliente {
+  max-width: 200px;
+}
+.gst-dash-tabela td,
+.gst-dash-tabela th {
+  padding-inline: 10px;
+}
+.gst-dash-tabela a {
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* estoque crítico */
+.gst-dash-estoque {
+  display: flex;
+  flex-direction: column;
+}
+.gst-dash-estoque li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line-ghost);
+}
+.gst-dash-estoque li:last-child {
+  border-bottom: 0;
+}
+.gst-dash-estoque a {
+  color: var(--ice);
+}
+.gst-dash-estoque a:hover {
+  color: var(--gold-light);
+}
+.gst-dash-estoque__icone {
+  display: inline-flex;
+  color: var(--gst-warn);
+}
+.gst-dash-estoque__qtd {
+  font-weight: 600;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+}
+li.gst-dash-estoque__mais {
+  display: block;
+  color: var(--gst-muted);
+}
+
+/* produtos parados */
+.gst-dash-parados {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px 16px;
+}
+.gst-dash-parados li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line-ghost);
+  border-radius: var(--gst-radius);
+}
+.gst-dash-parados a {
+  font-size: 13px;
+  color: var(--ice);
+}
+.gst-dash-parados a:hover {
+  color: var(--gold-light);
+}
+.gst-dash-parados__meta {
+  font-size: 11.5px;
+  color: var(--gst-faint);
+}
+
+/* ═════════════════════════════ Vendas ═════════════════════════════ */
+.gst-venda-id {
+  font-size: 12.5px;
+  color: var(--ice);
+}
+.gst-venda-pedido,
+.gst-venda-sub {
+  font-size: 12px;
+  color: var(--gst-faint);
+}
+.gst-venda-pedido {
+  display: block;
+}
+.gst-venda-riscado {
+  text-decoration: line-through;
+  text-decoration-color: rgba(244, 242, 238, 0.4);
+}
+.gst-venda-mais {
+  display: flex;
+  justify-content: center;
+  padding: 14px;
+  border-top: 1px solid var(--gst-border);
+}
+.gst-venda-aviso {
+  margin: 10px 16px 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--gst-muted);
+  border-left: 2px solid var(--gst-warn);
+  background: rgba(227, 181, 95, 0.05);
+}
+.gst-venda-detalhe .gst-venda-aviso {
+  margin: 14px 0 0;
+}
+.gst-venda-linkbtn {
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.gst-venda-linkbtn:hover {
+  color: var(--ice);
+}
+.gst-venda-erro {
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--gst-danger-text);
+  border: 1px solid rgba(224, 100, 92, 0.4);
+  border-radius: var(--gst-radius);
+  background: rgba(224, 100, 92, 0.08);
+}
+ul.gst-venda-erro {
+  padding-left: 28px;
+  list-style: disc;
+}
+.gst-venda-erro + .gst-venda-erro {
+  margin-top: 8px;
+}
+
+/* detalhe da venda (modal) */
+.gst-venda-detalhe {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.gst-venda-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px 18px;
+}
+.gst-venda-info__largo {
+  grid-column: 1 / -1;
+}
+.gst-venda-info dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gst-muted);
+}
+.gst-venda-info dd {
+  margin-top: 2px;
+  color: var(--ice);
+  overflow-wrap: anywhere;
+}
+.gst-venda-item-nome {
+  display: block;
+  color: var(--ice);
+}
+.gst-venda-totais {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-left: auto;
+  width: min(100%, 340px);
+  font-size: 13.5px;
+}
+.gst-venda-totais > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gst-venda-totais dt {
+  color: var(--gst-muted);
+}
+.gst-venda-totais dd {
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gst-venda-totais__total {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.gst-venda-totais__total dt {
+  font-weight: 600;
+  color: var(--ice);
+}
+.gst-venda-totais__total dd {
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--gold-light);
+  font-variant-numeric: normal;
+}
+
+/* ───────────── Nova venda ───────────── */
+.gst-venda-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 16px;
+  align-items: start;
+}
+.gst-venda-form__principal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.gst-venda-form__resumo {
+  position: sticky;
+  top: calc(var(--gst-top-h, 56px) + 16px);
+}
+.gst-venda-form__resumo .gst-venda-totais {
+  width: 100%;
+}
+.gst-venda-grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+.gst-venda-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+  margin-bottom: 12px;
+}
+.gst-venda-grid-cidade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px;
+  gap: 10px;
+}
+.gst-venda-dica {
+  font-size: 13px;
+  color: var(--gst-muted);
+}
+.gst-venda-dica.gst-field__error {
+  color: var(--gst-danger-text);
+}
+.gst-venda-modos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.gst-venda-modo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  color: var(--gst-muted);
+  border: 1px solid var(--gst-border-strong);
+  border-radius: var(--gst-radius);
+  cursor: pointer;
+  transition: color var(--t-fast), border-color var(--t-fast), background var(--t-fast);
+}
+.gst-venda-modo input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.gst-venda-modo:hover {
+  color: var(--ice);
+}
+.gst-venda-modo.is-ativo {
+  font-weight: 600;
+  color: var(--gold-light);
+  border-color: var(--gold);
+  background: rgba(198, 161, 91, 0.1);
+}
+.gst-venda-modo:has(input:focus-visible) {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 2px;
+}
+.gst-venda-cliente {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--gst-radius);
+  background: rgba(198, 161, 91, 0.04);
+}
+.gst-venda-cliente > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gst-venda-busca {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gst-venda-busca .gst-search {
+  flex: none;
+}
+.gst-venda-resultados {
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--gst-border);
+  border-radius: var(--gst-radius);
+  background: var(--black-2);
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-deep) transparent;
+}
+.gst-venda-resultados > li + li {
+  border-top: 1px solid var(--line-ghost);
+}
+.gst-venda-resultados > li.gst-venda-dica {
+  padding: 10px 12px;
+}
+.gst-venda-resultado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+  transition: background var(--t-fast);
+}
+.gst-venda-resultado:hover:not(:disabled) {
+  background: rgba(198, 161, 91, 0.07);
+}
+.gst-venda-resultado:focus-visible {
+  outline-offset: -2px;
+}
+.gst-venda-resultado:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.gst-venda-resultado__nome {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--ice);
+}
+.gst-venda-resultado__meta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+}
+.gst-venda-resultado__meta svg {
+  color: var(--gold);
+}
+
+.gst-venda-linhas {
+  margin-top: 12px;
+  border-top: 1px solid var(--gst-border);
+}
+.gst-venda-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-ghost);
+}
+.gst-venda-linha.has-error .gst-input {
+  border-color: rgba(224, 100, 92, 0.6);
+}
+.gst-venda-linha__produto {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  min-width: 0;
+  align-self: center;
+}
+.gst-venda-linha__produto strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ice);
+}
+.gst-venda-linha__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gst-venda-linha__campo .gst-select {
+  width: 104px;
+}
+.gst-venda-linha__lbl {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--gst-muted);
+}
+.gst-venda-qtd {
+  display: inline-grid;
+  grid-template-columns: 30px 50px 30px;
+  height: 38px;
+  overflow: hidden;
+  border: 1px solid var(--gst-border-strong);
+  border-radius: var(--gst-radius);
+  background: var(--black-2);
+}
+.gst-venda-qtd button {
+  display: grid;
+  place-items: center;
+  color: var(--gold-light);
+  transition: background var(--t-fast);
+}
+.gst-venda-qtd button:hover:not(:disabled) {
+  background: rgba(198, 161, 91, 0.1);
+}
+.gst-venda-qtd button:disabled {
+  color: var(--grey-2);
+  cursor: not-allowed;
+}
+.gst-venda-qtd .gst-input {
+  height: 100%;
+  padding: 0 4px;
+  text-align: center;
+  border: 0;
+  border-radius: 0;
+  font-variant-numeric: tabular-nums;
+}
+.gst-venda-preco {
+  width: 112px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.gst-venda-linha__total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 96px;
+  text-align: right;
+}
+.gst-venda-linha__total strong {
+  height: 38px;
+  line-height: 38px;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+}
+.gst-venda-linha__remover {
+  margin-bottom: 4px;
+}
+.gst-venda-linha__erro {
+  flex-basis: 100%;
+}
+.gst-venda-resumo-meta {
+  margin-top: 12px;
+}
+.gst-venda-alertas {
+  margin-top: 12px;
+}
+.gst-venda-alertas:focus {
+  outline: none;
+}
+.gst-venda-alertas:empty {
+  display: none;
+}
+.gst-venda-salvar {
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* ═════════════════════════════ Responsivo ═════════════════════════════ */
+@media (max-width: 1180px) {
+  .gst-dash-span-4 {
+    grid-column: span 6;
+  }
+  .gst-venda-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gst-venda-form__resumo {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .gst-dash-span-6,
+  .gst-dash-span-4 {
+    grid-column: span 12;
+  }
+  .gst-dash-filtros {
+    padding: 12px;
+  }
+  .gst-dash-filtros__selects {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .gst-dash-filtros__selects .gst-filter {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+  .gst-venda-grid3,
+  .gst-venda-grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .gst-chart-barra {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+  .gst-chart-barra__trilho {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .gst-dash-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gst-dash-kpi .gst-kpi__value {
+    font-size: 19px;
+  }
+  .gst-venda-linha__total {
+    margin-left: auto;
+  }
+}
+
+/* impressão / alto contraste: as marcas ganham contorno, a identidade não depende só da cor */
+@media (forced-colors: active) {
+  .gst-chart-linha,
+  .gst-chart-spark__linha {
+    stroke: CanvasText;
+  }
+  .gst-chart-barra__fill,
+  .gst-chart-legenda__amostra,
+  .gst-chart-chave {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+  }
+  .gst-chart-fatia {
+    stroke: CanvasText;
+    stroke-width: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.force-motion) .gst-chart-barra__fill,
+  html:not(.force-motion) .gst-chart-fatia,
+  html:not(.force-motion) .gst-chart-barra {
+    transition: none;
+  }
+}

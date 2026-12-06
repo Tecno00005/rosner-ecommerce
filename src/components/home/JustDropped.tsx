@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useVersaoCatalogo } from '@/catalog/store'
 import { formatDate, pad } from '@/utils/format'
 import { getNewArrivals } from '@/utils/products'
 import ProductCard from '@/components/ProductCard'
@@ -8,7 +9,11 @@ import SectionHeading from '@/components/ui/SectionHeading'
 
 /** "JUST DROPPED" — carrossel de lançamentos com sensação de coleção limitada. */
 export default function JustDropped() {
-  const items = getNewArrivals(10)
+  const versao = useVersaoCatalogo()
+  const items = useMemo(() => {
+    void versao // re-deriva quando o catálogo muda
+    return getNewArrivals(10)
+  }, [versao])
   const railRef = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ start: true, end: false })
 
@@ -26,6 +31,11 @@ export default function JustDropped() {
     window.addEventListener('resize', update)
     return () => window.removeEventListener('resize', update)
   }, [update])
+
+  // A quantidade de lançamentos pode mudar com o catálogo: recalcula os limites do carrossel.
+  useEffect(() => {
+    update()
+  }, [items, update])
 
   const scrollBy = (dir: 1 | -1) => {
     const el = railRef.current

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, Search, X } from 'lucide-react'
+import { useCatalogo } from '@/catalog/store'
 import { POPULAR_SEARCHES } from '@/config/site'
-import { PRODUCTS } from '@/data/products'
 import { CATEGORY_MAP } from '@/data/categories'
 import { cx, currentPrice, formatBRL } from '@/utils/format'
 import { matchesQuery } from '@/utils/products'
@@ -26,10 +26,11 @@ export default function SearchBox({ variant, autoFocus, onDone }: SearchBoxProps
     if (autoFocus) inputRef.current?.focus()
   }, [autoFocus])
 
+  const catalogo = useCatalogo()
   const query = value.trim()
   const results = useMemo(
-    () => (query.length >= 2 ? PRODUCTS.filter((p) => matchesQuery(p, query)) : []),
-    [query],
+    () => (query.length >= 2 ? catalogo.filter((p) => matchesQuery(p, query)) : []),
+    [catalogo, query],
   )
   const suggestions = results.slice(0, variant === 'overlay' ? 6 : 5)
   const showPanel = (variant === 'overlay' || focused) && query.length >= 2

@@ -12,3 +12,6 @@
 @import './checkout.css';
 @import './footer.css';
 @import './toast.css';
+/* Gestão (Área do Cliente): layout/tabelas/formulários + gráficos/KPIs do dashboard */
+@import './gestao.css';
+@import './gestao-dashboard.css';

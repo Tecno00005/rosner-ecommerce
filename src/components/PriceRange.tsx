@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { PRICE_BOUNDS } from '@/utils/products'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useVersaoCatalogo } from '@/catalog/store'
+import { getPriceBounds } from '@/utils/products'
 
 interface PriceRangeProps {
   min: number | null
@@ -8,22 +9,32 @@ interface PriceRangeProps {
 }
 
 const STEPS = 1000
-const LN_MIN = Math.log(PRICE_BOUNDS.min)
-const LN_MAX = Math.log(PRICE_BOUNDS.max)
 
-function roundPrice(v: number): number {
-  const step = v < 500 ? 10 : v < 2000 ? 50 : v < 10000 ? 100 : 500
-  return Math.min(PRICE_BOUNDS.max, Math.max(PRICE_BOUNDS.min, Math.round(v / step) * step))
+/**
+ * Escala logarítmica sobre os limites de preço do catálogo atual: preços de R$ 130 a R$ 98.500
+ * continuam fáceis de ajustar. Recriada só quando o catálogo muda.
+ */
+function createScale(PRICE_BOUNDS: { min: number; max: number }) {
+  const LN_MIN = Math.log(PRICE_BOUNDS.min)
+  const LN_MAX = Math.log(PRICE_BOUNDS.max)
+
+  const roundPrice = (v: number): number => {
+    const step = v < 500 ? 10 : v < 2000 ? 50 : v < 10000 ? 100 : 500
+    return Math.min(PRICE_BOUNDS.max, Math.max(PRICE_BOUNDS.min, Math.round(v / step) * step))
+  }
+
+  const posToPrice = (pos: number): number =>
+    roundPrice(Math.exp(LN_MIN + ((LN_MAX - LN_MIN) * pos) / STEPS))
+
+  const priceToPos = (price: number): number =>
+    Math.round(
+      ((Math.log(Math.max(price, PRICE_BOUNDS.min)) - LN_MIN) / (LN_MAX - LN_MIN)) * STEPS,
+    )
+
+  return { PRICE_BOUNDS, roundPrice, posToPrice, priceToPos }
 }
 
-/** Escala logarítmica: preços de R$ 130 a R$ 98.500 continuam fáceis de ajustar. */
-const posToPrice = (pos: number): number =>
-  roundPrice(Math.exp(LN_MIN + ((LN_MAX - LN_MIN) * pos) / STEPS))
-
-const priceToPos = (price: number): number =>
-  Math.round(
-    ((Math.log(Math.max(price, PRICE_BOUNDS.min)) - LN_MIN) / (LN_MAX - LN_MIN)) * STEPS,
-  )
+type Scale = ReturnType<typeof createScale>
 
 const fmt = (n: number): string =>
   new Intl.NumberFormat('pt-BR', {
@@ -46,6 +57,15 @@ const GAP = 12
 type Draft = { lo: number; hi: number }
 
 export default function PriceRange({ min, max, onChange }: PriceRangeProps) {
+  const versao = useVersaoCatalogo()
+  const scale = useMemo<Scale>(() => {
+    void versao // limites acompanham o catálogo atual
+    return createScale(getPriceBounds())
+  }, [versao])
+  const { PRICE_BOUNDS, roundPrice, posToPrice, priceToPos } = scale
+  const scaleRef = useRef(scale)
+  scaleRef.current = scale
+
   /*
    * Rascunho local enquanto o usuário arrasta: rótulos e trilho atualizam ao vivo, mas a URL
    * (e a grade animada) só muda no fim do gesto. Gravar a cada "tick" sacudia a grade e, no
@@ -69,6 +89,7 @@ export default function PriceRange({ min, max, onChange }: PriceRangeProps) {
     const next = pendingRef.current
     if (!next) return
     pendingRef.current = null
+    const { posToPrice } = scaleRef.current
     const nextMin = next.lo <= 0 ? null : posToPrice(next.lo)
     const nextMax = next.hi >= STEPS ? null : posToPrice(next.hi)
     const cur = latest.current

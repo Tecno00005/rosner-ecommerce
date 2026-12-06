@@ -11,6 +11,7 @@ import '@fontsource/barlow-condensed/800.css'
 import '@fontsource/barlow-condensed/800-italic.css'
 
 import '@/styles/index.css'
+import { iniciarCatalogo } from '@/catalog/loader'
 import { hideSplash } from '@/utils/intro'
 import App from './App'
 
@@ -30,6 +31,10 @@ window.addEventListener('vite:preloadError', () => {
   }
   window.location.reload()
 })
+
+// Catálogo da vitrine (CRM / publicado / demonstração): carrega em segundo plano, sem bloquear o
+// 1º render — o store já nasce com o cache ou os produtos demonstrativos.
+iniciarCatalogo()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

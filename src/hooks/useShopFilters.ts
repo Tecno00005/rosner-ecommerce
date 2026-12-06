@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useVersaoCatalogo } from '@/catalog/store'
 import {
   countActiveFilters,
   DEFAULT_FILTERS,
@@ -15,7 +16,12 @@ import {
  */
 export function useShopFilters() {
   const [params, setParams] = useSearchParams()
-  const filters = useMemo(() => parseFilters(params), [params])
+  // parseFilters valida as marcas contra o catálogo atual: refaz quando ele muda
+  const versao = useVersaoCatalogo()
+  const filters = useMemo(() => {
+    void versao
+    return parseFilters(params)
+  }, [params, versao])
 
   const update = useCallback(
     (patch: Partial<ShopFilters>) => {

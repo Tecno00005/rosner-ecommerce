@@ -3,8 +3,8 @@ import { SearchX, SlidersHorizontal, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
+import { useCatalogo } from '@/catalog/store'
 import { CATEGORY_MAP } from '@/data/categories'
-import { PRODUCTS } from '@/data/products'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useEscape } from '@/hooks/useEscape'
 import { useShopFilters } from '@/hooks/useShopFilters'
@@ -46,9 +46,10 @@ export default function ShopPage() {
   const [visible, setVisible] = useState(PAGE_SIZE)
   const [drawer, setDrawer] = useState(false)
 
+  const catalogo = useCatalogo()
   const results = useMemo(
-    () => sortProducts(filterProducts(PRODUCTS, filters), filters.sort),
-    [filters],
+    () => sortProducts(filterProducts(catalogo, filters), filters.sort),
+    [catalogo, filters],
   )
 
   const single = filters.categories.length === 1 ? CATEGORY_MAP[filters.categories[0]] : null

@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+import { useVersaoCatalogo } from '@/catalog/store'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { getMostWanted } from '@/utils/products'
 import FeaturedProducts from '@/components/FeaturedProducts'
@@ -13,10 +15,13 @@ import Button from '@/components/ui/Button'
 import Reveal from '@/components/ui/Reveal'
 import SectionHeading from '@/components/ui/SectionHeading'
 
-const MOST_WANTED = getMostWanted(8)
-
 export default function HomePage() {
   useDocumentTitle()
+  const versao = useVersaoCatalogo()
+  const MOST_WANTED = useMemo(() => {
+    void versao // re-deriva quando o catálogo muda
+    return getMostWanted(8)
+  }, [versao])
   return (
     <div className="page page--home">
       <Hero />

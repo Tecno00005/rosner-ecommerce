@@ -1,5 +1,6 @@
 import { Heart } from 'lucide-react'
 import { useMemo } from 'react'
+import { useVersaoCatalogo } from '@/catalog/store'
 import { useFavorites } from '@/context/FavoritesContext'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { getProductById } from '@/utils/products'
@@ -9,10 +10,11 @@ import Button from '@/components/ui/Button'
 export default function FavoritesPage() {
   useDocumentTitle('Favoritos')
   const { ids } = useFavorites()
-  const products = useMemo(
-    () => ids.map(getProductById).filter((p): p is NonNullable<typeof p> => !!p),
-    [ids],
-  )
+  const versao = useVersaoCatalogo()
+  const products = useMemo(() => {
+    void versao // dados das peças acompanham o catálogo atual
+    return ids.map(getProductById).filter((p): p is NonNullable<typeof p> => !!p)
+  }, [ids, versao])
 
   return (
     <div className="page shop">

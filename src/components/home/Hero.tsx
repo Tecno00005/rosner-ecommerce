@@ -1,13 +1,13 @@
 import { motion, useReducedMotionConfig, useScroll, useTransform } from 'framer-motion'
 import { ArrowUpRight, Plus } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { useCatalogo } from '@/catalog/store'
 import { HERO, type HeroHotspot } from '@/config/campaign'
 import { SITE } from '@/config/site'
-import { PRODUCTS } from '@/data/products'
 import { cx, currentPrice, formatBRL } from '@/utils/format'
 import { useIntroReady } from '@/utils/intro'
-import { ALL_BRANDS, getProductById } from '@/utils/products'
+import { getProductById } from '@/utils/products'
 import Button from '@/components/ui/Button'
 import { EASE_OUT } from '@/components/ui/Reveal'
 import SmartImage from '@/components/ui/SmartImage'
@@ -23,7 +23,8 @@ const fade = {
 }
 
 /** Marcas parceiras do catálogo (a linha própria ROSNER não conta), com 2 dígitos. */
-const BRAND_COUNT = String(ALL_BRANDS.filter((b) => b.toLowerCase() !== SITE.name.toLowerCase()).length).padStart(2, '0')
+const brandCount = (brands: string[]): string =>
+  String(brands.filter((b) => b.toLowerCase() !== SITE.name.toLowerCase()).length).padStart(2, '0')
 
 /**
  * Ponto "Look similar" sobre a foto da campanha.
@@ -32,6 +33,7 @@ const BRAND_COUNT = String(ALL_BRANDS.filter((b) => b.toLowerCase() !== SITE.nam
  * - Esc fecha (WCAG 1.4.13) e devolve o foco ao ponto se ele estava dentro do hotspot.
  */
 function Hotspot({ x, y, productId, label, side, below, index }: HeroHotspot & { index: number }) {
+  // o Hero re-renderiza quando o catálogo muda; produto removido → o ponto some (return null abaixo)
   const product = getProductById(productId)
   const rootRef = useRef<HTMLDivElement>(null)
   const dotRef = useRef<HTMLButtonElement>(null)
@@ -151,6 +153,10 @@ export default function Hero() {
 
   const state = ready ? 'show' : 'hidden'
 
+  // Números do catálogo atual (re-renderiza quando ele muda)
+  const catalogo = useCatalogo()
+  const BRAND_COUNT = useMemo(() => brandCount(Array.from(new Set(catalogo.map((p) => p.brand)))), [catalogo])
+
   return (
     <section className="hero" ref={ref} aria-labelledby="hero-title">
       {/* Grafismo de fundo */}
@@ -251,7 +257,7 @@ export default function Hero() {
             <span>universos de estilo</span>
           </li>
           <li>
-            <strong>{PRODUCTS.length}</strong>
+            <strong>{catalogo.length}</strong>
             <span>peças selecionadas</span>
           </li>
         </motion.ul>

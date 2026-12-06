@@ -8,6 +8,7 @@ import {
   useRef,
   type ReactNode,
 } from 'react'
+import { getCatalogoPronto, useCatalogoPronto, useVersaoCatalogo } from '@/catalog/store'
 import { SITE } from '@/config/site'
 import type { CartItem, CartLine, Product } from '@/types'
 import { currentPrice } from '@/utils/format'
@@ -60,9 +61,25 @@ type Action =
   | { type: 'remove'; key: string }
   | { type: 'set'; key: string; quantity: number }
   | { type: 'hydrate'; items: CartItem[] }
+  | { type: 'revalidate'; strict: boolean }
   | { type: 'clear' }
 
-const stockOf = (productId: string): number => getProductById(productId)?.stock ?? 0
+/**
+ * Estoque da peça. Produto desconhecido: 0 quando o catálogo final já carregou; enquanto carrega,
+ * sem limite (o item pode ser um produto cadastrado que ainda vai chegar — não é descartado).
+ */
+const stockOf = (productId: string): number => {
+  const product = getProductById(productId)
+  if (product) return product.stock
+  return getCatalogoPronto() ? 0 : Number.POSITIVE_INFINITY
+}
+
+const sameItems = (a: CartItem[], b: CartItem[]): boolean =>
+  a.length === b.length &&
+  a.every((x, i) => {
+    const y = b[i]
+    return x.key === y.key && x.productId === y.productId && x.size === y.size && x.color === y.color && x.quantity === y.quantity
+  })
 
 function reducer(state: CartItem[], action: Action): CartItem[] {
   switch (action.type) {
@@ -91,48 +108,70 @@ function reducer(state: CartItem[], action: Action): CartItem[] {
     }
     case 'hydrate':
       return action.items
+    case 'revalidate': {
+      // mesmo array quando nada muda: o React descarta o re-render (sem loop)
+      const next = sanitize(state, action.strict)
+      return sameItems(state, next) ? state : next
+    }
     case 'clear':
       return []
   }
 }
 
-/** Valida o que veio do localStorage (dados antigos, adulterados ou de produtos removidos). */
-function sanitize(raw: unknown): CartItem[] {
+/**
+ * Valida o que veio do localStorage (dados antigos, adulterados ou de produtos removidos).
+ * `strict` = catálogo final carregado: remove produtos inexistentes e limita ao estoque. Antes
+ * disso, itens de produtos ainda desconhecidos são preservados (sem limite de estoque conhecido).
+ */
+function sanitize(raw: unknown, strict: boolean): CartItem[] {
   if (!Array.isArray(raw)) return []
   const out = new Map<string, CartItem>()
   for (const entry of raw) {
     if (!entry || typeof entry !== 'object') continue
     const it = entry as Partial<CartItem>
-    const product = typeof it.productId === 'string' ? getProductById(it.productId) : undefined
-    if (!product) continue
+    if (typeof it.productId !== 'string' || !it.productId) continue
+    const product = getProductById(it.productId)
+    if (!product && strict) continue
+    const stock = product ? product.stock : Number.POSITIVE_INFINITY
+    const productId = product ? product.id : it.productId
     const size = typeof it.size === 'string' ? it.size : undefined
     const color = typeof it.color === 'string' ? it.color : undefined
-    const quantity = Math.min(Math.max(1, Math.floor(Number(it.quantity) || 1)), product.stock)
-    const key = makeCartKey(product.id, size, color)
+    const quantity = Math.min(Math.max(1, Math.floor(Number(it.quantity) || 1)), stock)
+    if (quantity <= 0) continue // estoque zerado: a peça sai da sacola
+    const key = makeCartKey(productId, size, color)
     const prev = out.get(key)
     out.set(key, {
       key,
-      productId: product.id,
+      productId,
       size,
       color,
-      quantity: Math.min((prev?.quantity ?? 0) + quantity, product.stock),
+      quantity: Math.min((prev?.quantity ?? 0) + quantity, stock),
     })
   }
   return Array.from(out.values())
 }
 
-const loadCart = (): CartItem[] => sanitize(readJSON<unknown>(SITE.storage.cart, []))
+const loadCart = (): CartItem[] =>
+  sanitize(readJSON<unknown>(SITE.storage.cart, []), getCatalogoPronto())
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, dispatch] = useReducer(reducer, undefined, loadCart)
   const { show } = useToast()
   const { openCart } = useUI()
   const itemsRef = useRef(items)
+  const versao = useVersaoCatalogo()
+  const pronto = useCatalogoPronto()
 
   useEffect(() => {
     itemsRef.current = items
     writeJSON(SITE.storage.cart, items)
   }, [items])
+
+  // Catálogo trocou ou terminou de carregar: revalida a sacola (remove inexistentes e limita ao
+  // estoque só quando o catálogo final está pronto). Idempotente — seguro no StrictMode.
+  useEffect(() => {
+    dispatch({ type: 'revalidate', strict: pronto })
+  }, [pronto, versao])
 
   // Sincroniza o carrinho entre abas do navegador.
   useEffect(() => {
@@ -205,7 +244,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const savings = lines.reduce((sum, l) => sum + l.lineSavings, 0)
     const count = lines.reduce((sum, l) => sum + l.quantity, 0)
     return { items, lines, count, subtotal, savings, total: subtotal }
-  }, [items])
+  }, [items, versao]) // versao: preço/estoque/nome das linhas acompanham o catálogo atual
 
   return (
     <CartActionsContext.Provider value={actions}>

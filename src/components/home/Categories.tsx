@@ -1,19 +1,24 @@
 import { ArrowRight } from 'lucide-react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { useCatalogo } from '@/catalog/store'
 import { CATEGORIES } from '@/data/categories'
-import { PRODUCTS } from '@/data/products'
 import { pad } from '@/utils/format'
 import Reveal from '@/components/ui/Reveal'
 import SectionHeading from '@/components/ui/SectionHeading'
 import SmartImage from '@/components/ui/SmartImage'
 
-const COUNTS = PRODUCTS.reduce<Record<string, number>>((acc, p) => {
-  acc[p.category] = (acc[p.category] ?? 0) + 1
-  return acc
-}, {})
-
 /** Cards de categoria — também funcionam como filtros: levam à vitrine já filtrada. */
 export default function Categories() {
+  const catalogo = useCatalogo()
+  const COUNTS = useMemo(
+    () =>
+      catalogo.reduce<Record<string, number>>((acc, p) => {
+        acc[p.category] = (acc[p.category] ?? 0) + 1
+        return acc
+      }, {}),
+    [catalogo],
+  )
   return (
     <section className="section categories" aria-labelledby="categorias-title">
       <div className="container-wide">

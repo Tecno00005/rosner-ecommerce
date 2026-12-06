@@ -14,6 +14,7 @@ import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { SITE } from '@/config/site'
 import { useCart } from '@/context/CartContext'
+import { registrarVendaDoSite } from '@/gestao/data/vendaSite'
 import type { CheckoutData, Order } from '@/types'
 import { cx, formatBRL } from '@/utils/format'
 import { generateOrderNumber } from '@/utils/products'
@@ -168,6 +169,8 @@ export default function Checkout() {
         total,
       }
       writeJSON(SITE.storage.lastOrder, order)
+      // Registra a venda na gestão em segundo plano (nunca lança; não segura a navegação)
+      void registrarVendaDoSite(order)
       navigate(`/pedido/${order.id}`, { replace: true })
       clear()
     }, 1400)

@@ -1,4 +1,4 @@
-import { ArrowUpRight, Mail, MapPin, Phone } from 'lucide-react'
+import { ArrowUpRight, LockKeyhole, Mail, MapPin, Phone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { SITE } from '@/config/site'
 import { CATEGORIES } from '@/data/categories'
@@ -19,6 +19,13 @@ const INSTITUTIONAL_LINKS = [
   { label: 'Trocas e devoluções', to: '/institucional#trocas' },
   { label: 'Política de privacidade', to: '/institucional#privacidade' },
   { label: 'Termos de uso', to: '/institucional#termos' },
+] as const
+
+/** Atalhos para a gestão da loja (Área do Cliente — uso administrativo). */
+const CLIENT_AREA_LINKS = [
+  { label: 'Acessar sistema de gestão', to: '/gestao' },
+  { label: 'Lançar venda', to: '/gestao/vendas/nova' },
+  { label: 'Produtos e estoque', to: '/gestao/produtos' },
 ] as const
 
 export default function Footer() {
@@ -109,6 +116,20 @@ export default function Footer() {
           <p className="ftr__hours">Seg a Sáb · 10h às 20h</p>
           <span className="ftr__demo-tag">Contato e endereço ilustrativos</span>
         </div>
+
+        <nav className="ftr__col" aria-label="Área do Cliente">
+          <h3 className="ftr__title">Área do Cliente</h3>
+          <ul>
+            {CLIENT_AREA_LINKS.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to}>{item.label}</Link>
+              </li>
+            ))}
+          </ul>
+          <span className="ftr__admin-tag">
+            <LockKeyhole size={11} aria-hidden /> Acesso administrativo
+          </span>
+        </nav>
       </div>
 
       <div className="container-wide ftr__bottom">

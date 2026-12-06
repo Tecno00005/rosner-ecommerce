@@ -1,11 +1,11 @@
 import { RotateCcw, Search, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCatalogo } from '@/catalog/store'
 import { CATEGORIES } from '@/data/categories'
-import { PRODUCTS } from '@/data/products'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import type { CategoryId } from '@/types'
 import { cx } from '@/utils/format'
-import { ALL_BRANDS, type ShopFilters } from '@/utils/products'
+import { getAllBrands, type ShopFilters } from '@/utils/products'
 import PriceRange from './PriceRange'
 
 interface FiltersProps {
@@ -18,14 +18,20 @@ interface FiltersProps {
   onClose?: () => void
 }
 
-const CATEGORY_COUNTS = PRODUCTS.reduce<Record<string, number>>((acc, p) => {
-  acc[p.category] = (acc[p.category] ?? 0) + 1
-  return acc
-}, {})
-const BRAND_COUNTS = PRODUCTS.reduce<Record<string, number>>((acc, p) => {
-  acc[p.brand] = (acc[p.brand] ?? 0) + 1
-  return acc
-}, {})
+/** Contagens por categoria e por marca do catálogo atual (recalculadas só quando ele muda). */
+function useCatalogCounts() {
+  const catalogo = useCatalogo()
+  return useMemo(() => {
+    const categories: Record<string, number> = {}
+    const brands: Record<string, number> = {}
+    for (const p of catalogo) {
+      categories[p.category] = (categories[p.category] ?? 0) + 1
+      brands[p.brand] = (brands[p.brand] ?? 0) + 1
+    }
+    // getAllBrands() acompanha a mesma versão do catálogo (índice preguiçoso)
+    return { categories, brands, allBrands: getAllBrands() }
+  }, [catalogo])
+}
 
 function toggleIn<T>(list: T[], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item]
@@ -41,6 +47,7 @@ export default function Filters({
   onClose,
 }: FiltersProps) {
   const uid = useId()
+  const { categories: CATEGORY_COUNTS, brands: BRAND_COUNTS, allBrands } = useCatalogCounts()
 
   /* Campo de busca: digitação local + sincronização com a URL (debounce). */
   const [localQ, setLocalQ] = useState(filters.q)
@@ -125,7 +132,7 @@ export default function Filters({
         <section className="fgroup">
           <h3 className="fgroup__title">Marca</h3>
           <ul className="fchecks fchecks--scroll">
-            {ALL_BRANDS.map((b) => {
+            {allBrands.map((b) => {
               const on = filters.brands.includes(b)
               return (
                 <li key={b}>

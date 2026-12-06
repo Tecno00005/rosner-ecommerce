@@ -1,7 +1,8 @@
 # ROSNER E-COMMERCE — *Beyond the Ordinary*
 
 Loja **demonstrativa** da ROSNER Moda Masculina: streetwear premium **all black**, óculos, relógios, perfumes árabes e
-acessórios. Só front-end: sem banco de dados, sem backend, sem autenticação e sem gateway de pagamento.
+acessórios. Front-end estático (GitHub Pages) com um **sistema de gestão** em `/gestao` integrado ao CRM local em TXT
+(`C:\CRM_ECOMMERCE`); sem gateway de pagamento.
 
 > ⚠️ **Tudo aqui é demonstração.** Produtos, preços, estoques, avaliações e dados comerciais são fictícios. Nenhuma
 > cobrança, nota fiscal ou envio é realizado e nenhum dado sai do navegador.
@@ -56,7 +57,35 @@ computadores, abra **`?motion=full`** no fim do endereço (ex.: `http://localhos
 | `/favoritos` | Favoritos salvos no navegador |
 | `/checkout` | Finalização demonstrativa com validação |
 | `/pedido/:id` | Confirmação do pedido simulado |
+| `/gestao` | **Sistema de gestão** ("Área do Cliente" no rodapé): dashboard de vendas |
+| `/gestao/vendas`, `/gestao/vendas/nova` | Vendas (filtros, detalhe, cancelamento, CSV) e lançamento de venda |
+| `/gestao/produtos`, `/gestao/produtos/novo`, `/gestao/produtos/:id` | Produtos e estoque (cadastro completo com imagens) |
+| `/gestao/clientes` | Clientes e histórico de compras |
+| `/gestao/configuracoes` | Fonte de dados (demonstração local ou CRM local), vitrine e publicação do catálogo |
 | `*` | 404 estilizado |
+
+## Gestão e integração com o CRM (C:\CRM_ECOMMERCE)
+
+O sistema de cadastro em TXT (`C:\CRM_ECOMMERCE`) virou a base de um **sistema de gestão** dentro do site, em `/gestao`
+(link **Área do Cliente** no rodapé). Especificação completa em [`docs/INTEGRACAO_CRM_GESTAO.md`](docs/INTEGRACAO_CRM_GESTAO.md).
+
+- **Modo CRM local (dados reais em TXT):** abra `C:\CRM_ECOMMERCE\INICIAR_SERVIDOR.bat`. A janela mostra o **código de
+  acesso**, que também aparece no topo do painel do CRM (http://localhost:8080). Na gestão, em **Configurações → CRM
+  local**, informe `http://127.0.0.1:8080` e o código. Produtos, clientes, vendas e estoque passam a ser lidos e gravados
+  nos TXT (`produtos.txt`, `clientes.txt`, `vendas.txt`, `venda_itens.txt`, `configuracoes.txt`). A vitrine nesse
+  navegador passa a mostrar os produtos do CRM, e cada pedido do checkout vira uma venda (canal "site") com baixa de
+  estoque. Funciona em `localhost:5173` e no site publicado, **no mesmo computador do CRM** (o navegador pode pedir
+  permissão de acesso à rede local). Origens e escrita são protegidas por lista de origens + código de acesso.
+- **Publicar o catálogo para todos os visitantes:** no CRM (ou em Configurações da gestão) use **Publicar catálogo no
+  site**: ele gera `public/catalogo/catalogo.json` e as fotos em `public/catalogo/img/` (somente produtos ativos; clientes
+  e vendas **nunca** são publicados). Depois execute `C:\CRM_ECOMMERCE\PUBLICAR_SITE.bat`, que faz commit só dessa pasta e
+  push para a `main`; o GitHub Actions republica o site.
+- **Modo demonstração (padrão de qualquer visitante):** catálogo publicado + produtos demonstrativos; cadastros, vendas e
+  clientes ficam só no `localStorage` do navegador. Há um botão "Gerar dados de exemplo" para conhecer o dashboard.
+  Não há login neste modo: não existe dado real para proteger.
+- **Banco de dados:** a migração para Supabase (PostgreSQL + Auth + Storage + RLS) está auditada e modelada em
+  [`docs/AUDITORIA_MIGRACAO_SUPABASE.md`](docs/AUDITORIA_MIGRACAO_SUPABASE.md), com o SQL proposto em `supabase/` e o
+  conversor `scripts/migracao/txt-para-supabase.mjs` (somente leitura dos TXT). **Nada foi executado em banco.**
 
 ## Funcionalidades
 

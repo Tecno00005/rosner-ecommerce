@@ -42,6 +42,9 @@ pnpm-debug.log*
 tmp/
 scratchpad/
 
+# Migração TXT -> Supabase: saída gerada (contém clientes e vendas — NUNCA versionar)
+migracao-saida/
+
 # Sistema operacional e editores
 .DS_Store
 Thumbs.db

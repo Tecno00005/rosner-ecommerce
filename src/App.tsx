@@ -35,6 +35,8 @@ const CheckoutPage = lazy(withRetry(loadCheckout))
 const OrderPage = lazy(withRetry(loadOrder))
 const NotFoundPage = lazy(withRetry(loadNotFound))
 const InstitutionalPage = lazy(withRetry(loadInstitutional))
+// Gestão (Área do Cliente): chunk próprio, fora do PREFETCH — visitantes da loja não baixam a gestão.
+const GestaoApp = lazy(withRetry(() => import('@/pages/gestao/GestaoApp')))
 
 const PREFETCH = [loadShop, loadProduct, loadCheckout, loadFavorites, loadOrder, loadInstitutional, loadNotFound]
 
@@ -120,6 +122,43 @@ function AnimatedRoutes() {
   )
 }
 
+/** /gestao e /gestao/… (mas não /gestaoX, que segue para o 404 da loja). */
+const isGestaoPath = (pathname: string) => /^\/gestao(\/|$)/.test(pathname)
+
+/**
+ * Escolhe a árvore: a gestão tem layout próprio (sem header/footer/splash/RouteProgress da loja)
+ * e fica fora do AnimatedRoutes; a vitrine segue exatamente como antes.
+ */
+function AppTrees() {
+  const { pathname } = useLocation()
+  const gestao = isGestaoPath(pathname)
+
+  // Ao alternar entre loja e gestão, a nova árvore começa do topo.
+  const prevGestao = useRef(gestao)
+  useLayoutEffect(() => {
+    if (prevGestao.current !== gestao) scrollToTop()
+    prevGestao.current = gestao
+  }, [gestao])
+
+  if (gestao) {
+    return (
+      <RouteErrorBoundary>
+        <Suspense fallback={<PageFallback />}>
+          <Routes>
+            <Route path="/gestao/*" element={<GestaoApp />} />
+          </Routes>
+        </Suspense>
+      </RouteErrorBoundary>
+    )
+  }
+
+  return (
+    <Layout>
+      <AnimatedRoutes />
+    </Layout>
+  )
+}
+
 export default function App() {
   return (
     <MotionConfig reducedMotion={forceFullMotion ? 'never' : 'user'}>
@@ -129,9 +168,7 @@ export default function App() {
             <FlyToCartProvider>
               <CartProvider>
                 <FavoritesProvider>
-                  <Layout>
-                    <AnimatedRoutes />
-                  </Layout>
+                  <AppTrees />
                 </FavoritesProvider>
               </CartProvider>
             </FlyToCartProvider>
