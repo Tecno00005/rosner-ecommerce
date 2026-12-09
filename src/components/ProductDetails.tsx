@@ -10,7 +10,7 @@ import {
   Star,
   Truck,
 } from 'lucide-react'
-import { useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { SITE } from '@/config/site'
 import { CATEGORY_MAP } from '@/data/categories'
@@ -19,6 +19,7 @@ import { useFavorites } from '@/context/FavoritesContext'
 import { useFlyToCart } from '@/context/FlyToCartContext'
 import type { Product } from '@/types'
 import { cx, currentPrice, formatBRL, formatDate } from '@/utils/format'
+import { sizeStockForColor, variantStock } from '@/utils/products'
 import Button from '@/components/ui/Button'
 import PriceTag from '@/components/ui/PriceTag'
 import ProductBadges from '@/components/ui/ProductBadges'
@@ -48,10 +49,19 @@ export default function ProductDetails({ product }: { product: Product }) {
   const { isFavorite, toggle } = useFavorites()
 
   const hasSizes = (product.sizes?.length ?? 0) > 0
-  const [size, setSize] = useState<string | undefined>(
-    product.sizes?.length === 1 ? product.sizes[0] : undefined,
-  )
-  const [color, setColor] = useState<string | undefined>(product.colors?.[0]?.name)
+  /** grade real (banco na nuvem): cada cor × tamanho tem estoque próprio */
+  const hasGrade = (product.variants?.length ?? 0) > 0
+  const [color, setColor] = useState<string | undefined>(() => {
+    if (!hasGrade) return product.colors?.[0]?.name
+    // começa na primeira cor que tem alguma peça
+    const comEstoque = product.colors?.find((c) => product.variants?.some((v) => v.color === c.name && v.stock > 0))
+    return (comEstoque ?? product.colors?.[0])?.name
+  })
+  const [size, setSize] = useState<string | undefined>(() => {
+    if (product.sizes?.length !== 1) return undefined
+    const unico = product.sizes[0]
+    return !hasGrade || variantStock(product, unico, color) > 0 ? unico : undefined
+  })
   const [qty, setQty] = useState(1)
   const [sizeError, setSizeError] = useState(false)
   const [active, setActive] = useState(0)
@@ -61,9 +71,26 @@ export default function ProductDetails({ product }: { product: Product }) {
 
   const fav = isFavorite(product.id)
   const category = CATEGORY_MAP[product.category]
-  const stockPct = Math.min(100, Math.round((product.stock / 40) * 100))
-  const maxQty = Math.max(1, Math.min(product.stock, 10))
-  const soldOut = product.stock <= 0
+
+  /** estoque de cada tamanho na cor escolhida (só com grade) */
+  const sizeStock = useMemo(() => (hasGrade ? sizeStockForColor(product, color) : null), [hasGrade, product, color])
+  /** fotos: as da cor escolhida primeiro, depois as gerais (que não pertencem a nenhuma cor) */
+  const gallery = useMemo(() => {
+    const daCor = product.colors?.find((c) => c.name === color)?.gallery
+    if (!daCor?.length) return product.gallery
+    const deCores = new Set(product.colors?.flatMap((c) => c.gallery ?? []))
+    return [...daCor, ...product.gallery.filter((g) => !deCores.has(g))]
+  }, [product, color])
+
+  // Estoque exibido: com grade, o da combinação escolhida (ou da cor, enquanto não há tamanho).
+  const stock = !hasGrade
+    ? product.stock
+    : size !== undefined || !hasSizes
+      ? variantStock(product, size, color)
+      : Array.from(sizeStock?.values() ?? []).reduce((a, b) => a + b, 0)
+  const stockPct = Math.min(100, Math.round((stock / 40) * 100))
+  const maxQty = Math.max(1, Math.min(stock, 10))
+  const soldOut = stock <= 0
   // Produtos demonstrativos (rsn-*) têm estoque fictício; os cadastrados no CRM, estoque real.
   const stockNote = product.id.startsWith('rsn-') ? ' (estoque fictício)' : ''
 
@@ -84,17 +111,25 @@ export default function ProductDetails({ product }: { product: Product }) {
     return true
   }
 
+  const pickColor = (name: string) => {
+    setColor(name)
+    setActive(0)
+    // o tamanho escolhido pode não existir (ou estar esgotado) na nova cor
+    if (hasGrade && size !== undefined && !(variantStock(product, size, name) > 0)) setSize(undefined)
+    setQty(1)
+  }
+
   const add = () => {
     if (!validate()) return false
-    const ok = addItem(product, { size, color, quantity: qty }).ok
-    if (ok) flyToCart(product.gallery[active] ?? product.image, mainRef.current)
+    const ok = addItem(product, { size: size ?? (hasSizes ? undefined : hasGrade ? '' : undefined), color, quantity: qty }).ok
+    if (ok) flyToCart(gallery[active] ?? product.image, mainRef.current)
     return ok
   }
 
   const buyNow = () => {
     if (!validate()) return
-    addItem(product, { size, color, quantity: qty })
-    navigate('/checkout')
+    const r = addItem(product, { size: size ?? (hasSizes ? undefined : hasGrade ? '' : undefined), color, quantity: qty })
+    if (r.ok || r.capped) navigate('/checkout')
   }
 
   const sizeWord = product.sizeLabel ?? 'Tamanho'
@@ -112,9 +147,9 @@ export default function ProductDetails({ product }: { product: Product }) {
       <div className="pdp__grid">
         {/* Galeria */}
         <div className="pdp__gallery">
-          {product.gallery.length > 1 && (
+          {gallery.length > 1 && (
             <div className="pdp__thumbs" role="tablist" aria-label="Fotos do produto">
-              {product.gallery.map((img, i) => (
+              {gallery.map((img, i) => (
                 <button
                   key={img}
                   type="button"
@@ -139,14 +174,14 @@ export default function ProductDetails({ product }: { product: Product }) {
             style={{ '--zx': '50%', '--zy': '50%' } as CSSProperties}
           >
             <motion.div
-              key={product.gallery[active] ?? product.image}
+              key={gallery[active] ?? product.image}
               className="pdp__main-img"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.45 }}
             >
               <SmartImage
-                src={product.gallery[active] ?? product.image}
+                src={gallery[active] ?? product.image}
                 alt={`${product.name} — foto ${active + 1}`}
                 maxWidth={1400}
                 sizes="(max-width: 900px) 100vw, 50vw"
@@ -191,20 +226,23 @@ export default function ProductDetails({ product }: { product: Product }) {
                 <strong>{color}</strong>
               </div>
               <div className="swatches" role="radiogroup" aria-label="Cor">
-                {product.colors.map((c) => (
+                {product.colors.map((c) => {
+                  const esgotada = hasGrade && !product.variants?.some((v) => v.color === c.name && v.stock > 0)
+                  return (
                   <button
                     key={c.name}
                     type="button"
                     role="radio"
                     aria-checked={color === c.name}
-                    aria-label={c.name}
-                    title={c.name}
-                    className={cx('swatch', color === c.name && 'is-active')}
-                    onClick={() => setColor(c.name)}
+                    aria-label={esgotada ? `${c.name} (esgotada)` : c.name}
+                    title={esgotada ? `${c.name} — esgotada` : c.name}
+                    className={cx('swatch', color === c.name && 'is-active', esgotada && 'is-out')}
+                    onClick={() => pickColor(c.name)}
                   >
                     <span style={{ background: c.hex }} />
                   </button>
-                ))}
+                  )
+                })}
               </div>
             </div>
           )}
@@ -216,21 +254,30 @@ export default function ProductDetails({ product }: { product: Product }) {
                 {size ? <strong>{size}</strong> : sizeError ? <em>Selecione para continuar</em> : null}
               </div>
               <div className="sizes" role="radiogroup" aria-label={sizeWord}>
-                {product.sizes?.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    role="radio"
-                    aria-checked={size === s}
-                    className={cx('size-chip', size === s && 'is-active')}
-                    onClick={() => {
-                      setSize(s)
-                      setSizeError(false)
-                    }}
-                  >
-                    {s}
-                  </button>
-                ))}
+                {product.sizes?.map((s) => {
+                  // com grade: tamanho que não existe nesta cor ou está zerado fica indisponível
+                  const indisponivel = !!sizeStock && !((sizeStock.get(s) ?? 0) > 0)
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      role="radio"
+                      aria-checked={size === s}
+                      aria-disabled={indisponivel || undefined}
+                      disabled={indisponivel}
+                      aria-label={indisponivel ? `${s} (indisponível nesta cor)` : undefined}
+                      title={indisponivel ? 'Indisponível nesta cor' : undefined}
+                      className={cx('size-chip', size === s && 'is-active', indisponivel && 'is-out')}
+                      onClick={() => {
+                        setSize(s)
+                        setSizeError(false)
+                        setQty(1)
+                      }}
+                    >
+                      {s}
+                    </button>
+                  )
+                })}
               </div>
             </div>
           )}
@@ -265,12 +312,14 @@ export default function ProductDetails({ product }: { product: Product }) {
 
           <div className="pdp__stock">
             <div className="pdp__stock-row">
-              <span className={cx('pdp__stock-dot', product.stock <= 5 && 'is-low')} aria-hidden />
+              <span className={cx('pdp__stock-dot', stock <= 5 && 'is-low')} aria-hidden />
               {soldOut
-                ? 'Esgotado no momento'
-                : product.stock <= 5
-                  ? `Últimas ${product.stock} unidades${stockNote}`
-                  : `Disponível · ${product.stock} unidades${stockNote}`}
+                ? hasGrade && product.stock > 0
+                  ? 'Esgotado nesta cor/tamanho — veja as outras opções'
+                  : 'Esgotado no momento'
+                : stock <= 5
+                  ? `Últimas ${stock} unidades${hasGrade ? (size ? ' neste tamanho' : ' nesta cor') : ''}${stockNote}`
+                  : `Disponível · ${stock} unidades${hasGrade ? (size ? ' neste tamanho' : ' nesta cor') : ''}${stockNote}`}
             </div>
             <div className="pdp__stock-bar" aria-hidden>
               <span style={{ width: `${Math.max(8, stockPct)}%` }} />

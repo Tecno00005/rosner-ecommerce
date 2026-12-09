@@ -1,13 +1,14 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Heart, ShoppingBag, X } from 'lucide-react'
 import { memo, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { CATEGORY_MAP } from '@/data/categories'
 import { useCartActions } from '@/context/CartContext'
 import { useFavorites } from '@/context/FavoritesContext'
 import { useFlyToCart } from '@/context/FlyToCartContext'
 import type { Product } from '@/types'
 import { cx } from '@/utils/format'
+import { sizeStockForColor } from '@/utils/products'
 import PriceTag from '@/components/ui/PriceTag'
 import ProductBadges from '@/components/ui/ProductBadges'
 import SmartImage from '@/components/ui/SmartImage'
@@ -43,8 +44,13 @@ function ProductCard({ product, priority }: ProductCardProps) {
     }
   }, [picking])
 
+  const navigate = useNavigate()
   const fav = isFavorite(product.id)
   const needsSize = (product.sizes?.length ?? 0) > 1
+  /** grade com mais de uma cor: a cor se escolhe na página do produto (cada uma tem suas fotos) */
+  const needsColor = (product.variants?.length ?? 0) > 0 && (product.colors?.length ?? 0) > 1
+  const onlyColor = product.variants?.length ? product.colors?.[0]?.name : undefined
+  const sizeStock = product.variants?.length ? sizeStockForColor(product, onlyColor) : null
   const href = `/produto/${product.slug}`
   const sizeWord = product.sizeLabel === 'Volume' ? 'o volume' : 'o tamanho'
 
@@ -116,14 +122,16 @@ function ProductCard({ product, priority }: ProductCardProps) {
           ref={buyRef}
           type="button"
           className={cx('pcard__buy', added && 'is-added', picking && 'is-hidden')}
-          onClick={() => (needsSize ? setPicking(true) : quickAdd())}
-          aria-label={added ? 'Adicionado à sacola' : `Adicionar ${product.name} à sacola`}
+          onClick={() => (needsColor ? navigate(href) : needsSize ? setPicking(true) : quickAdd())}
+          aria-label={
+            added ? 'Adicionado à sacola' : needsColor ? `Escolher cor e tamanho de ${product.name}` : `Adicionar ${product.name} à sacola`
+          }
           inert={picking}
         >
           <span className="pcard__buy-icon">
             {added ? <Check size={16} strokeWidth={2} aria-hidden /> : <ShoppingBag size={16} strokeWidth={1.6} aria-hidden />}
           </span>
-          <span className="pcard__buy-label">{added ? 'Adicionado' : 'Adicionar'}</span>
+          <span className="pcard__buy-label">{added ? 'Adicionado' : needsColor ? 'Escolher' : 'Adicionar'}</span>
         </button>
         <AnimatePresence>
           {picking && (
@@ -152,7 +160,13 @@ function ProductCard({ product, priority }: ProductCardProps) {
               </div>
               <div className="pcard__sizes-list">
                 {product.sizes?.map((s) => (
-                  <button type="button" key={s} className="size-chip" onClick={() => quickAdd(s)}>
+                  <button
+                    type="button"
+                    key={s}
+                    className="size-chip"
+                    disabled={!!sizeStock && !((sizeStock.get(s) ?? 0) > 0)}
+                    onClick={() => quickAdd(s)}
+                  >
                     {s}
                   </button>
                 ))}
@@ -167,6 +181,14 @@ function ProductCard({ product, priority }: ProductCardProps) {
           <span className="pcard__brand">{product.brand}</span>
           <span className="pcard__cat">{CATEGORY_MAP[product.category].name}</span>
         </div>
+        {product.variants?.length && product.colors && product.colors.length > 1 ? (
+          <ul className="pcard__dots" aria-label={`${product.colors.length} cores: ${product.colors.map((c) => c.name).join(', ')}`}>
+            {product.colors.slice(0, 6).map((c) => (
+              <li key={c.name} className="pcard__dot" style={{ background: c.hex }} title={c.name} />
+            ))}
+            {product.colors.length > 6 && <li className="pcard__dots-more">+{product.colors.length - 6}</li>}
+          </ul>
+        ) : null}
         <h3 className="pcard__name">
           <Link to={href}>{product.name}</Link>
         </h3>

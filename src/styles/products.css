@@ -543,3 +543,26 @@
   background: var(--black-2);
   margin-top: clamp(40px, 6vw, 80px);
 }
+
+/* bolinhas das cores disponíveis no card */
+.pcard__dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.pcard__dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+.pcard__dots-more {
+  font-size: 11px;
+  color: var(--muted, rgba(244, 242, 238, 0.55));
+}
+.pcard__sizes-list .size-chip:disabled {
+  opacity: 0.35;
+}

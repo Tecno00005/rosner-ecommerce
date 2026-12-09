@@ -18,9 +18,28 @@ export const MENSAGEM_SEM_CONEXAO_NUVEM = 'Não foi possível falar com o banco 
 export const MENSAGEM_NUVEM_NAO_CONFIGURADA = 'O banco na nuvem não está configurado neste site.'
 
 /** Colunas lidas da view vw_produtos (vitrine e gestão usam as mesmas). */
-export const COLUNAS_VW_PRODUTOS =
+export const COLUNAS_VW_PRODUTOS_BASE =
   'id,nome,slug,categoria,subcategoria,preco,preco_promo,estoque,marca,descricao,ativo,destaque,novidade,' +
   'genero,tamanhos,cores,imagens,cadastrado_em,atualizado_em'
+/** + grade de cores × tamanhos (migração 20261209000000_variacoes.sql). */
+export const COLUNAS_VW_PRODUTOS = `${COLUNAS_VW_PRODUTOS_BASE},grade`
+
+/**
+ * A coluna `grade` só existe depois da migração de variações. Se o site for publicado antes dela,
+ * a consulta com `grade` falha com 42703 (coluna inexistente): aí o site passa a ler sem a grade
+ * (todos os produtos ficam "sem variação"), em vez de ficar sem catálogo.
+ */
+let gradeIndisponivel = false
+export const colunasVwProdutos = (): string => (gradeIndisponivel ? COLUNAS_VW_PRODUTOS_BASE : COLUNAS_VW_PRODUTOS)
+export function ehColunaGradeInexistente(erro: unknown): boolean {
+  const r = erro && typeof erro === 'object' ? (erro as Record<string, unknown>) : {}
+  const msg = typeof r.message === 'string' ? r.message : ''
+  if (r.code === '42703' && /grade/.test(msg)) {
+    gradeIndisponivel = true
+    return true
+  }
+  return false
+}
 
 /** timestamptz do banco → 'YYYY-MM-DDTHH:MM:SS' no fuso local (mesmo formato do CRM). */
 export function dataHoraLocal(valor: unknown): string {
@@ -53,6 +72,7 @@ export function linhaParaProdutoCrm(linha: unknown): ProdutoCRM | null {
     tamanhos: Array.isArray(r.tamanhos) ? r.tamanhos : [],
     cores: Array.isArray(r.cores) ? r.cores : [],
     slug: r.slug,
+    ...(Array.isArray(r.grade) ? { grade: r.grade } : {}),
   })
 }
 
@@ -113,10 +133,13 @@ function erroPostgrest(dados: unknown): { code: string; message: string } {
   }
 }
 
+class ErroColunaGrade extends Error {}
+
 async function getJson(caminho: string): Promise<unknown> {
   const resposta = await requisitarRest(caminho)
   const dados = await lerJson(resposta)
   if (!resposta.ok) {
+    if (ehColunaGradeInexistente(dados)) throw new ErroColunaGrade()
     const { code, message } = erroPostgrest(dados)
     // mensagens 'PTxxx' são as amigáveis escritas no banco; o resto é técnico
     throw new ErroGestao(
@@ -133,10 +156,16 @@ async function buscarLinhasProdutos(): Promise<unknown[]> {
   const todas: unknown[] = []
   // pagina de 1000 em 1000 até vir uma página incompleta (limite de segurança: 100 mil produtos)
   for (let offset = 0; offset < 100 * PAGINA_SUPABASE; offset += PAGINA_SUPABASE) {
-    const dados = await getJson(
-      `/rest/v1/vw_produtos?select=${COLUNAS_VW_PRODUTOS}&ativo=is.true&order=id.asc` +
-        `&limit=${PAGINA_SUPABASE}&offset=${offset}`,
-    )
+    const url = () =>
+      `/rest/v1/vw_produtos?select=${colunasVwProdutos()}&ativo=is.true&order=id.asc` +
+      `&limit=${PAGINA_SUPABASE}&offset=${offset}`
+    let dados: unknown
+    try {
+      dados = await getJson(url())
+    } catch (e) {
+      if (!(e instanceof ErroColunaGrade)) throw e
+      dados = await getJson(url()) // de novo, já sem a coluna grade
+    }
     const lote = Array.isArray(dados) ? dados : []
     todas.push(...lote)
     if (lote.length < PAGINA_SUPABASE) break

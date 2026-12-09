@@ -1,6 +1,6 @@
 import { useReducedMotionConfig } from 'framer-motion'
 import { Pause, Play } from 'lucide-react'
-import { useEffect, useRef, useState, type Ref } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type Ref } from 'react'
 import { TICKER_BRANDS } from '@/data/brands'
 
 /** Cada grupo repete as marcas 3×: largura maior que qualquer viewport (até ultrawide). */
@@ -14,8 +14,23 @@ function TickerGroup({ hidden, groupRef }: { hidden?: boolean; groupRef?: Ref<HT
       {Array.from({ length: REPEAT }).flatMap((_, r) =>
         TICKER_BRANDS.map((brand) => (
           // repetições são só visuais: o leitor de tela anuncia cada marca uma vez
-          <li className="ticker__item" key={`${r}-${brand}`} aria-hidden={r > 0 || undefined}>
-            <span className="ticker__brand">{brand}</span>
+          <li className="ticker__item" key={`${r}-${brand.nome}`} aria-hidden={r > 0 || undefined}>
+            {brand.logo ? (
+              <span
+                className="ticker__logo"
+                role="img"
+                aria-label={brand.nome}
+                style={
+                  {
+                    '--logo': `url("${brand.logo}")`,
+                    '--logo-ar': brand.proporcao,
+                    '--logo-h': brand.altura ?? 1,
+                  } as CSSProperties
+                }
+              />
+            ) : (
+              <span className={`ticker__brand${brand.serif ? ' ticker__brand--serif' : ''}`}>{brand.nome}</span>
+            )}
             <span className="ticker__sep" aria-hidden />
           </li>
         )),

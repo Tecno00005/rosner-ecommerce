@@ -44,6 +44,48 @@ export interface ProdutoGestao {
   origem: OrigemProduto
   /** false p/ demonstrativos nos modos crm/supabase e p/ itens somente-leitura */
   editavel: boolean
+  /**
+   * Só banco na nuvem: grade de cores × tamanhos com estoque próprio (vazia = produto sem variação).
+   * Com grade, `estoque` é a soma e `tamanhos`/`cores` são derivados pelo banco.
+   */
+  grade?: GradeCor[]
+  /** Cor de cada imagem (mesma ordem de `imagens`; null = foto geral do produto) */
+  corImagem?: Array<number | null>
+}
+
+export interface GradeTamanho {
+  /** '' = tamanho único */
+  tamanho: string
+  estoque: number
+}
+
+export interface GradeCor {
+  id: number
+  nome: string
+  /** '#RRGGBB' */
+  hex: string
+  /** URLs prontas para <img> (fotos desta cor, na ordem) */
+  imagens: string[]
+  /** Chaves das fotos (mesma ordem de `imagens`) */
+  arquivosImagem: string[]
+  tamanhos: GradeTamanho[]
+}
+
+/** Grade enviada para gravar. `estoque` ausente = mantém o valor atual no banco. */
+export interface GradeCorInput {
+  id?: number | null
+  nome: string
+  hex: string
+  tamanhos: Array<{ tamanho: string; estoque?: number }>
+}
+
+/** Grade como vem do banco (vw_produtos.grade), com caminhos de imagem no bucket. */
+export interface GradeCorCRM {
+  id: number
+  nome: string
+  hex: string
+  imagens: string[]
+  tamanhos: Array<{ id?: number; tamanho: string; estoque: number }>
 }
 
 export interface ProdutoInput {
@@ -166,8 +208,13 @@ export interface GestaoDataSource {
   criarProduto(input: ProdutoInput): Promise<ProdutoGestao>
   atualizarProduto(id: string, input: Partial<ProdutoInput>): Promise<ProdutoGestao>
   excluirProduto(id: string): Promise<void>
-  enviarImagem(id: string, arquivo: Blob): Promise<ProdutoGestao>
+  /** `corId` (só banco na nuvem): amarra a foto a uma cor da grade */
+  enviarImagem(id: string, arquivo: Blob, corId?: number | null): Promise<ProdutoGestao>
   removerImagem(id: string, arquivo: string): Promise<ProdutoGestao>
+  /** Só banco na nuvem: grava a grade inteira (cores, tamanhos, quantidades) numa transação */
+  salvarGrade?(id: string, grade: GradeCorInput[]): Promise<ProdutoGestao>
+  /** Só banco na nuvem: muda a cor de uma foto já enviada (null = foto geral) */
+  definirCorImagem?(id: string, arquivo: string, corId: number | null): Promise<ProdutoGestao>
   listarClientes(): Promise<Cliente[]>
   criarCliente(input: ClienteInput): Promise<Cliente>
   atualizarCliente(id: string, input: ClienteInput): Promise<Cliente>
@@ -219,6 +266,8 @@ export interface ProdutoCRM {
   tamanhos: string[]
   cores: string[]
   slug: string
+  /** Só banco na nuvem (ausente no CRM/catalogo.json) */
+  grade?: GradeCorCRM[]
 }
 
 export interface ClienteCRM {

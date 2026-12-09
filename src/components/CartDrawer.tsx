@@ -8,6 +8,7 @@ import { useUI } from '@/context/UIContext'
 import { useEscape } from '@/hooks/useEscape'
 import type { CartLine } from '@/types'
 import { formatBRL } from '@/utils/format'
+import { imageForColor, variantStock } from '@/utils/products'
 import Button from '@/components/ui/Button'
 import QuantityStepper from '@/components/ui/QuantityStepper'
 import { EASE_OUT } from '@/components/ui/Reveal'
@@ -32,7 +33,7 @@ function CartLineItem({ line }: { line: CartLine }) {
       transition={{ duration: 0.35, ease: EASE_OUT }}
     >
       <Link to={`/produto/${line.product.slug}`} className="cline__thumb" onClick={closeCart} tabIndex={-1}>
-        <SmartImage src={line.product.image} alt="" maxWidth={240} sizes="88px" label={line.product.brand} />
+        <SmartImage src={imageForColor(line.product, line.color)} alt="" maxWidth={240} sizes="88px" label={line.product.brand} />
       </Link>
       <div className="cline__body">
         <span className="cline__brand">{line.product.brand}</span>
@@ -44,7 +45,7 @@ function CartLineItem({ line }: { line: CartLine }) {
           <QuantityStepper
             size="sm"
             value={line.quantity}
-            max={line.product.stock}
+            max={variantStock(line.product, line.size, line.color)}
             onChange={(n) => setQuantity(line.key, n)}
             label={`Quantidade de ${line.product.name}`}
           />

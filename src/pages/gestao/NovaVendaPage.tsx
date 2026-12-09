@@ -82,9 +82,31 @@ export default function NovaVendaPage() {
   const qtdNaVenda = (produtoId: string, excetoUid?: number) =>
     linhas.reduce((s, l) => (l.produtoId === produtoId && l.uid !== excetoUid ? s + (parseInt(l.quantidade, 10) || 0) : s), 0)
 
-  /** Quanto ainda pode ser adicionado deste produto (Infinity = sem controle de estoque). */
-  const disponivel = (p: ProdutoGestao, excetoUid?: number) =>
-    controlaEstoque(p) ? Math.max(0, p.estoque - qtdNaVenda(p.id, excetoUid)) : Infinity
+  /** Produto com grade (banco na nuvem): cada cor × tamanho tem estoque próprio. */
+  const temGrade = (p: ProdutoGestao) => (p.grade?.length ?? 0) > 0
+  const variacao = (p: ProdutoGestao, cor: string, tamanho: string) =>
+    p.grade?.find((c) => c.nome === cor)?.tamanhos.find((t) => t.tamanho === tamanho)
+  const qtdNaVariacao = (produtoId: string, cor: string, tamanho: string, excetoUid?: number) =>
+    linhas.reduce(
+      (s, l) =>
+        l.produtoId === produtoId && l.cor === cor && l.tamanho === tamanho && l.uid !== excetoUid
+          ? s + (parseInt(l.quantidade, 10) || 0)
+          : s,
+      0,
+    )
+
+  /**
+   * Quanto ainda pode ser adicionado deste produto (Infinity = sem controle de estoque).
+   * Com grade e cor/tamanho escolhidos, o limite é o estoque daquela combinação.
+   */
+  const disponivel = (p: ProdutoGestao, excetoUid?: number, linha?: Pick<Linha, 'cor' | 'tamanho'>) => {
+    if (!controlaEstoque(p)) return Infinity
+    const doProduto = Math.max(0, p.estoque - qtdNaVenda(p.id, excetoUid))
+    if (!linha || !temGrade(p)) return doProduto
+    const v = variacao(p, linha.cor, linha.tamanho)
+    if (!v) return doProduto
+    return Math.min(doProduto, Math.max(0, v.estoque - qtdNaVariacao(p.id, linha.cor, linha.tamanho, excetoUid)))
+  }
 
   /* ───────────── Busca de produtos: ativos com estoque primeiro ───────────── */
   const resultados = useMemo(() => {
@@ -117,8 +139,20 @@ export default function NovaVendaPage() {
           categoria: p.categoria,
           quantidade: '1',
           preco: paraCampo(precoVigente(p)),
-          tamanho: p.tamanhos.length === 1 ? p.tamanhos[0] : '',
-          cor: p.cores.length === 1 ? p.cores[0] : '',
+          ...(temGrade(p)
+            ? (() => {
+                // grade: já escolhe quando só existe uma opção
+                const cores = (p.grade ?? []).filter((c) => c.tamanhos.length)
+                const cor = cores.length === 1 ? cores[0] : undefined
+                return {
+                  cor: cor?.nome ?? '',
+                  tamanho: cor && cor.tamanhos.length === 1 ? cor.tamanhos[0].tamanho : '',
+                }
+              })()
+            : {
+                tamanho: p.tamanhos.length === 1 ? p.tamanhos[0] : '',
+                cor: p.cores.length === 1 ? p.cores[0] : '',
+              }),
         },
       ])
     }
@@ -140,12 +174,15 @@ export default function NovaVendaPage() {
       const p = porId.get(l.produtoId)
       const qtd = Number(l.quantidade)
       const preco = lerValor(l.preco)
-      const limite = p ? disponivel(p, l.uid) : Infinity
+      const limite = p ? disponivel(p, l.uid, l) : Infinity
+      const grade = p ? temGrade(p) : false
       if (!Number.isInteger(qtd) || qtd < 1 || qtd > 9999) errosLinha[l.uid] = 'Quantidade inválida (1 a 9999).'
+      else if (grade && p && !l.cor) errosLinha[l.uid] = 'Escolha a cor.'
+      else if (grade && p && !variacao(p, l.cor, l.tamanho)) errosLinha[l.uid] = 'Escolha o tamanho.'
       else if (qtd > limite) errosLinha[l.uid] = `Estoque insuficiente (disponível: ${limite}).`
       else if (!Number.isFinite(preco) || preco < 0) errosLinha[l.uid] = 'Preço unitário inválido.'
-      else if (p && p.tamanhos.length > 0 && !l.tamanho) errosLinha[l.uid] = 'Escolha o tamanho.'
-      else if (p && p.cores.length > 0 && !l.cor) errosLinha[l.uid] = 'Escolha a cor.'
+      else if (!grade && p && p.tamanhos.length > 0 && !l.tamanho) errosLinha[l.uid] = 'Escolha o tamanho.'
+      else if (!grade && p && p.cores.length > 0 && !l.cor) errosLinha[l.uid] = 'Escolha a cor.'
       if (Number.isInteger(qtd) && qtd > 0 && Number.isFinite(preco)) {
         subtotal += arred(qtd * preco)
         unidades += qtd
@@ -512,8 +549,9 @@ export default function NovaVendaPage() {
               <ul className="gst-venda-linhas" aria-label="Itens da venda">
                 {linhas.map((l) => {
                   const p = porId.get(l.produtoId)
-                  const limite = p ? disponivel(p, l.uid) : Infinity
+                  const limite = p ? disponivel(p, l.uid, l) : Infinity
                   const qtd = parseInt(l.quantidade, 10) || 0
+                  const corGrade = p && temGrade(p) ? p.grade?.find((c) => c.nome === l.cor) : undefined
                   const preco = lerValor(l.preco)
                   const erroLinha = calculo.errosLinha[l.uid]
                   return (
@@ -528,7 +566,52 @@ export default function NovaVendaPage() {
                         </span>
                       </div>
 
-                      {p && p.tamanhos.length > 0 && (
+                      {p && temGrade(p) && (
+                        <>
+                          <label className="gst-venda-linha__campo">
+                            <span className="gst-venda-linha__lbl">Cor</span>
+                            <select
+                              className="gst-select"
+                              value={l.cor}
+                              onChange={(e) => {
+                                const nova = p.grade?.find((c) => c.nome === e.target.value)
+                                // mantém o tamanho se existir na nova cor; senão escolhe sozinho quando só há um
+                                const manter = nova?.tamanhos.some((t) => t.tamanho === l.tamanho)
+                                alterarLinha(l.uid, {
+                                  cor: e.target.value,
+                                  tamanho: manter ? l.tamanho : nova?.tamanhos.length === 1 ? nova.tamanhos[0].tamanho : '',
+                                })
+                              }}
+                            >
+                              <option value="">—</option>
+                              {(p.grade ?? [])
+                                .filter((c) => c.tamanhos.length)
+                                .map((c) => (
+                                  <option key={c.id} value={c.nome}>
+                                    {c.nome}
+                                  </option>
+                                ))}
+                            </select>
+                          </label>
+                          <label className="gst-venda-linha__campo">
+                            <span className="gst-venda-linha__lbl">Tamanho</span>
+                            <select
+                              className="gst-select"
+                              value={variacao(p, l.cor, l.tamanho) ? l.tamanho : '\u0000'}
+                              disabled={!corGrade}
+                              onChange={(e) => alterarLinha(l.uid, { tamanho: e.target.value })}
+                            >
+                              <option value={'\u0000'}>—</option>
+                              {(corGrade?.tamanhos ?? []).map((t) => (
+                                <option key={t.tamanho} value={t.tamanho} disabled={t.estoque <= 0}>
+                                  {(t.tamanho || 'Único') + ` (${t.estoque})`}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        </>
+                      )}
+                      {p && !temGrade(p) && p.tamanhos.length > 0 && (
                         <label className="gst-venda-linha__campo">
                           <span className="gst-venda-linha__lbl">Tamanho</span>
                           <select
@@ -545,7 +628,7 @@ export default function NovaVendaPage() {
                           </select>
                         </label>
                       )}
-                      {p && p.cores.length > 0 && (
+                      {p && !temGrade(p) && p.cores.length > 0 && (
                         <label className="gst-venda-linha__campo">
                           <span className="gst-venda-linha__lbl">Cor</span>
                           <select className="gst-select" value={l.cor} onChange={(e) => alterarLinha(l.uid, { cor: e.target.value })}>

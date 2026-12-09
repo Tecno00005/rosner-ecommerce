@@ -1,12 +1,13 @@
 import { CATEGORY_IDS, CATEGORY_MAP } from '@/data/categories'
 import type {
   CatalogoPublico,
+  GradeCorCRM,
   Genero,
   OrigemProduto,
   ProdutoCRM,
   ProdutoGestao,
 } from '@/gestao/data/types'
-import type { CategoryId, Product, ProductColor } from '@/types'
+import type { CategoryId, Product, ProductColor, ProductVariant } from '@/types'
 import { normalizeText, slugify } from '@/utils/format'
 
 /* ───────────── Categorias ───────────── */
@@ -91,7 +92,38 @@ export function normalizarProdutoCrm(raw: unknown): ProdutoCRM | null {
     tamanhos: listaTexto(r.tamanhos),
     cores: listaTexto(r.cores),
     slug: texto(r.slug).trim() || `${slugify(nome)}-${id}`,
+    ...(Array.isArray(r.grade) ? { grade: normalizarGrade(r.grade) } : {}),
   }
+}
+
+const HEX_VALIDO = /^#[0-9A-F]{6}$/i
+
+/** Grade vinda do banco (vw_produtos.grade): descarta entradas malformadas. */
+function normalizarGrade(bruta: unknown[]): GradeCorCRM[] {
+  const saida: GradeCorCRM[] = []
+  for (const item of bruta) {
+    if (!item || typeof item !== 'object') continue
+    const c = item as Record<string, unknown>
+    const id = numero(c.id, NaN)
+    const nome = texto(c.nome).trim()
+    if (!Number.isInteger(id) || !nome) continue
+    const hex = texto(c.hex).trim()
+    const tamanhos = (Array.isArray(c.tamanhos) ? c.tamanhos : [])
+      .filter((t): t is Record<string, unknown> => !!t && typeof t === 'object')
+      .map((t) => ({
+        ...(Number.isInteger(numero(t.id, NaN)) ? { id: numero(t.id) } : {}),
+        tamanho: texto(t.tamanho).trim(),
+        estoque: Math.max(0, Math.floor(numero(t.estoque))),
+      }))
+    saida.push({
+      id,
+      nome,
+      hex: HEX_VALIDO.test(hex) ? hex.toUpperCase() : '#9E9E9E',
+      imagens: listaTexto(c.imagens),
+      tamanhos,
+    })
+  }
+  return saida
 }
 
 /** Valida/normaliza o JSON do catálogo publicado (catalogo.json ou GET /api/catalogo). */
@@ -121,7 +153,22 @@ export function produtoCrmParaGestao(
   origem: OrigemProduto,
 ): ProdutoGestao {
   const n = normalizarProdutoCrm(p) ?? p
+  const extra: Pick<ProdutoGestao, 'grade' | 'corImagem'> = {}
+  if (n.grade) {
+    extra.grade = n.grade.map((c) => ({
+      id: c.id,
+      nome: c.nome,
+      hex: c.hex,
+      imagens: c.imagens.map(urlImagem),
+      arquivosImagem: [...c.imagens],
+      tamanhos: c.tamanhos.map((t) => ({ tamanho: t.tamanho, estoque: t.estoque })),
+    }))
+    const corDoArquivo = new Map<string, number>()
+    for (const c of n.grade) for (const arq of c.imagens) corDoArquivo.set(arq, c.id)
+    extra.corImagem = n.imagens.map((arq) => corDoArquivo.get(arq) ?? null)
+  }
   return {
+    ...extra,
     id: `crm-${n.id}`,
     nome: n.nome,
     categoria: n.categoria,
@@ -277,5 +324,38 @@ export function gestaoParaLoja(g: ProdutoGestao, base?: Product): Product {
     product.sizes = sizes
   }
   if (colors) product.colors = colors
+  if (g.grade?.length) aplicarGrade(product, g)
   return product
+}
+
+/**
+ * Produto com grade (banco na nuvem): cores com o tom real e as fotos de cada cor, tamanhos da
+ * grade e o estoque de cada combinação. Cores sem nenhum tamanho cadastrado ficam de fora.
+ */
+function aplicarGrade(product: Product, g: ProdutoGestao): void {
+  const grade = (g.grade ?? []).filter((c) => c.tamanhos.length > 0)
+  if (!grade.length) return
+  product.colors = grade.map((c) => ({
+    name: c.nome,
+    hex: c.hex,
+    ...(c.imagens.length ? { gallery: [...c.imagens] } : {}),
+  }))
+  const variants: ProductVariant[] = []
+  for (const c of grade) {
+    for (const t of c.tamanhos) variants.push({ color: c.nome, size: t.tamanho, stock: t.estoque })
+  }
+  product.variants = variants
+  const tamanhos: string[] = []
+  for (const v of variants) if (v.size && !tamanhos.includes(v.size)) tamanhos.push(v.size)
+  // g.tamanhos já vem em ordem natural (P, M, G…); usa a ordem dele quando bate
+  const ordenados = g.tamanhos.filter((t) => tamanhos.includes(t))
+  const finais = ordenados.length === tamanhos.length ? ordenados : tamanhos
+  if (finais.length) {
+    product.sizeLabel = 'Tamanho'
+    product.sizes = finais
+  } else {
+    delete product.sizeLabel
+    delete product.sizes
+  }
+  product.stock = variants.reduce((s, v) => s + v.stock, 0)
 }

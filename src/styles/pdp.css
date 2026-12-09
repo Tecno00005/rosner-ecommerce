@@ -380,3 +380,18 @@
     top: calc(var(--header-h-scrolled) + 24px);
   }
 }
+
+/* cor sem nenhuma peça (grade): risco diagonal */
+.swatch.is-out {
+  position: relative;
+  opacity: 0.55;
+}
+.swatch.is-out::after {
+  content: '';
+  position: absolute;
+  inset: 50% 4px auto;
+  height: 1.5px;
+  background: var(--ice);
+  transform: rotate(-45deg);
+  pointer-events: none;
+}

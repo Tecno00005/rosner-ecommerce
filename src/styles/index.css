@@ -15,3 +15,4 @@
 /* Gestão (Área do Cliente): layout/tabelas/formulários + gráficos/KPIs do dashboard */
 @import './gestao.css';
 @import './gestao-dashboard.css';
+@import './gestao-grade.css';

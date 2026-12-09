@@ -12,7 +12,7 @@ import { getCatalogoPronto, useCatalogoPronto, useVersaoCatalogo } from '@/catal
 import { SITE } from '@/config/site'
 import type { CartItem, CartLine, Product } from '@/types'
 import { currentPrice } from '@/utils/format'
-import { getProductById } from '@/utils/products'
+import { getProductById, variantStock } from '@/utils/products'
 import { readJSON, writeJSON } from '@/utils/storage'
 import { useToast } from './ToastContext'
 import { useUI } from './UIContext'
@@ -68,9 +68,9 @@ type Action =
  * Estoque da peça. Produto desconhecido: 0 quando o catálogo final já carregou; enquanto carrega,
  * sem limite (o item pode ser um produto cadastrado que ainda vai chegar — não é descartado).
  */
-const stockOf = (productId: string): number => {
+const stockOf = (productId: string, size?: string, color?: string): number => {
   const product = getProductById(productId)
-  if (product) return product.stock
+  if (product) return variantStock(product, size, color)
   return getCatalogoPronto() ? 0 : Number.POSITIVE_INFINITY
 }
 
@@ -85,7 +85,7 @@ function reducer(state: CartItem[], action: Action): CartItem[] {
   switch (action.type) {
     case 'add': {
       const existing = state.find((i) => i.key === action.item.key)
-      const max = stockOf(action.item.productId)
+      const max = stockOf(action.item.productId, action.item.size, action.item.color)
       if (existing) {
         return state.map((i) =>
           i.key === existing.key
@@ -101,7 +101,7 @@ function reducer(state: CartItem[], action: Action): CartItem[] {
       return state
         .map((i) =>
           i.key === action.key
-            ? { ...i, quantity: Math.min(Math.max(action.quantity, 0), stockOf(i.productId)) }
+            ? { ...i, quantity: Math.min(Math.max(action.quantity, 0), stockOf(i.productId, i.size, i.color)) }
             : i,
         )
         .filter((i) => i.quantity > 0)
@@ -132,10 +132,11 @@ function sanitize(raw: unknown, strict: boolean): CartItem[] {
     if (typeof it.productId !== 'string' || !it.productId) continue
     const product = getProductById(it.productId)
     if (!product && strict) continue
-    const stock = product ? product.stock : Number.POSITIVE_INFINITY
     const productId = product ? product.id : it.productId
     const size = typeof it.size === 'string' ? it.size : undefined
     const color = typeof it.color === 'string' ? it.color : undefined
+    // com grade, o limite é o estoque daquela cor × tamanho (combinação que sumiu = sai da sacola)
+    const stock = product ? variantStock(product, size, color) : Number.POSITIVE_INFINITY
     const quantity = Math.min(Math.max(1, Math.floor(Number(it.quantity) || 1)), stock)
     if (quantity <= 0) continue // estoque zerado: a peça sai da sacola
     const key = makeCartKey(productId, size, color)
@@ -184,17 +185,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addItem = useCallback(
     (product: Product, options: AddOptions = {}): AddResult => {
-      const size = options.size ?? product.sizes?.[0]
       const color = options.color ?? product.colors?.[0]?.name
+      // com grade, o tamanho padrão é o primeiro disponível na cor escolhida
+      const size =
+        options.size ??
+        (product.variants?.length
+          ? product.variants.find((v) => v.color === color && v.stock > 0)?.size
+          : product.sizes?.[0])
       const quantity = Math.max(1, Math.floor(options.quantity ?? 1))
       const key = makeCartKey(product.id, size, color)
       const current = itemsRef.current.find((i) => i.key === key)?.quantity ?? 0
+      const stock = variantStock(product, size, color)
+      const real = !!product.variants?.length
 
-      if (current >= product.stock) {
+      if (current >= stock) {
         show({
           tone: 'info',
-          title: 'Limite do estoque demonstrativo',
-          message: `Você já tem todas as ${product.stock} unidades fictícias desta peça na sacola.`,
+          title: stock <= 0 ? 'Indisponível' : real ? 'Limite do estoque' : 'Limite do estoque demonstrativo',
+          message:
+            stock <= 0
+              ? `${[product.name, color, size].filter(Boolean).join(' · ')} está esgotado.`
+              : real
+                ? `Você já tem todas as ${stock} unidades disponíveis desta combinação na sacola.`
+                : `Você já tem todas as ${stock} unidades fictícias desta peça na sacola.`,
           image: product.image,
         })
         return { ok: false, capped: true }
@@ -208,7 +221,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         image: product.image,
         action: { label: 'Ver sacola', onClick: openCart },
       })
-      return { ok: true, capped: current + quantity > product.stock }
+      return { ok: true, capped: current + quantity > stock }
     },
     [show, openCart],
   )

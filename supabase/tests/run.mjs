@@ -39,16 +39,18 @@ async function novoBanco() {
   const db = new PGlite({ extensions: { unaccent, pgcrypto } })
   await db.exec('create extension if not exists pgcrypto;')
   await db.exec(fs.readFileSync(path.join(AQUI, 'stub_supabase.sql'), 'utf8'))
-  for (const passada of [1, 2]) {
-    for (const m of migracoes) {
+  // Cada migração roda duas vezes seguidas (prova de idempotência), na ordem do nome do arquivo.
+  // Não se reaplica uma migração ANTIGA depois de uma nova (no Supabase cada uma roda uma vez, em ordem).
+  for (const m of migracoes) {
+    for (const passada of [1, 2]) {
       try {
         await db.exec(fs.readFileSync(m, 'utf8'))
       } catch (e) {
         throw new Error(`MIGRAÇÃO FALHOU (passada ${passada}) ${path.basename(m)}: ${e.message}`)
       }
     }
-    console.log(`  migrações aplicadas, passada ${passada}${passada === 2 ? ' (idempotência)' : ''}`)
   }
+  console.log('  migrações aplicadas (cada uma 2x: idempotência)')
   await db.exec(`insert into auth.users (id, email) values ('${ADMIN}', 'admin@example.test'), ('${USER}', 'user@example.test');`)
   await db.exec(`update public.perfis set admin = true where id = '${ADMIN}';`)
   return db

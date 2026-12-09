@@ -21,6 +21,15 @@ export interface Category {
 export interface ProductColor {
   name: string
   hex: string
+  /** Fotos desta cor (produtos com grade no banco na nuvem) */
+  gallery?: string[]
+}
+
+/** Combinação cor × tamanho com estoque próprio ('' = tamanho único). */
+export interface ProductVariant {
+  color: string
+  size: string
+  stock: number
 }
 
 export interface Product {
@@ -45,6 +54,11 @@ export interface Product {
   sizeLabel?: string
   sizes?: string[]
   colors?: ProductColor[]
+  /**
+   * Grade real (cor × tamanho). Quando existe, o cliente escolhe cor e tamanho e o limite de
+   * cada combinação é o estoque dela; `stock` é a soma.
+   */
+  variants?: ProductVariant[]
   releasedAt: string
   rating: number
   reviews: number

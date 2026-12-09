@@ -228,3 +228,21 @@ export function generateOrderNumber(): string {
   const n = Math.floor(100000 + Math.random() * 900000)
   return `RSN-${new Date().getFullYear()}-${n}`
 }
+
+/**
+ * Estoque de uma combinação cor × tamanho. Produto sem grade (sem `variants`): estoque do produto.
+ * Com grade e combinação inexistente: 0. Tamanho único é gravado como '' ou 'ÚNICO'.
+ */
+export function variantStock(product: Product, size?: string, color?: string): number {
+  if (!product.variants?.length) return product.stock
+  const v = product.variants.find((x) => x.color === (color ?? '') && x.size === (size ?? ''))
+  return v ? v.stock : 0
+}
+
+/** Estoque disponível de cada tamanho para uma cor (grade). */
+export const sizeStockForColor = (product: Product, color?: string): Map<string, number> =>
+  new Map((product.variants ?? []).filter((v) => v.color === color).map((v) => [v.size, v.stock]))
+
+/** Foto de capa da cor escolhida (grade com fotos por cor); senão a capa do produto. */
+export const imageForColor = (product: Product, color?: string): string =>
+  product.colors?.find((c) => c.name === color)?.gallery?.[0] ?? product.image

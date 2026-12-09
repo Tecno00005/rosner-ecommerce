@@ -641,6 +641,28 @@
   color: var(--gold-light);
   text-shadow: 0 0 20px rgba(198, 161, 91, 0.45);
 }
+.ticker__brand--serif {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  margin-right: -0.24em;
+}
+/* Logo em uma cor só: o SVG vira máscara e a cor vem do background (combina com o tema). */
+.ticker__logo {
+  --logo-base: clamp(15px, 1.55vw, 21px);
+  display: block;
+  flex: none;
+  height: calc(var(--logo-base) * var(--logo-h, 1));
+  width: calc(var(--logo-base) * var(--logo-h, 1) * var(--logo-ar, 1));
+  background-color: rgba(244, 242, 238, 0.82);
+  -webkit-mask: var(--logo) center / contain no-repeat;
+  mask: var(--logo) center / contain no-repeat;
+  transition: background-color var(--t-med), filter var(--t-med);
+}
+.ticker__logo:hover {
+  background-color: var(--gold-light);
+  filter: drop-shadow(0 0 12px rgba(198, 161, 91, 0.45));
+}
 .ticker__sep {
   width: 1px;
   height: 22px;

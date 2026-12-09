@@ -25,11 +25,18 @@ import {
   Spinner,
   StatusBadge,
 } from '@/components/gestao/ui'
+import GradeEditor, {
+  novaChave,
+  totalGrade,
+  validarGrade,
+  type CorEdit,
+  type FotoSalva,
+} from '@/components/gestao/grade/GradeEditor'
 import { useToast } from '@/context/ToastContext'
 import { sized } from '@/data/images'
 import { mensagemErro, useDadosGestao, useGestao } from '@/gestao/data/GestaoContext'
 import { formatarDataHoraBR, GENEROS, ROTULO_GENERO, ROTULO_ORIGEM } from '@/gestao/data/format'
-import type { Classificacao, Genero, ProdutoGestao, ProdutoInput } from '@/gestao/data/types'
+import type { Classificacao, Genero, GradeCorInput, ProdutoGestao, ProdutoInput } from '@/gestao/data/types'
 import { cx } from '@/utils/format'
 
 /* ───────────── Regras (as mesmas do servidor do CRM) ───────────── */
@@ -42,7 +49,9 @@ const MAX_ESTOQUE = 9999999
 const MAX_ITEM_LISTA = 30
 const MAX_ITENS_LISTA = 30
 const MAX_BYTES_IMAGEM = 15 * 1024 * 1024
-const LIMITE_IMAGENS = { crm: 10, local: 4, supabase: 10 } as const
+const LIMITE_IMAGENS = { crm: 10, local: 4, supabase: 40 } as const
+/** Categorias que normalmente têm cor e tamanho (produto novo já começa com a grade ligada). */
+const CATEGORIAS_COM_GRADE = ['roupas', 'bones', 'bonés']
 const TIPOS_IMAGEM = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const EXT_IMAGEM = /\.(jpe?g|png|webp|gif)$/i
 
@@ -66,7 +75,7 @@ type Erros = Partial<Record<keyof Formulario, string>>
 
 const VAZIO: Formulario = {
   nome: '',
-  marca: 'ROSNER',
+  marca: '',
   categoria: '',
   subcategoria: '',
   preco: '',
@@ -134,7 +143,8 @@ function validar(f: Formulario, classificacoes: Classificacao[]): { erros: Erros
   if (!nome) erros.nome = 'Informe o nome do produto.'
   else if (nome.length > MAX_NOME) erros.nome = `Máximo de ${MAX_NOME} caracteres.`
 
-  if (f.marca.trim().length > MAX_MARCA) erros.marca = `Máximo de ${MAX_MARCA} caracteres.`
+  if (!f.marca.trim()) erros.marca = 'Informe a marca (ex.: Nike, Lacoste, ROSNER).'
+  else if (f.marca.trim().length > MAX_MARCA) erros.marca = `Máximo de ${MAX_MARCA} caracteres.`
 
   const cat = classificacoes.find((c) => c.categoria.toLowerCase() === f.categoria.toLowerCase())
   if (!f.categoria) erros.categoria = 'Escolha a categoria.'
@@ -179,7 +189,7 @@ function validar(f: Formulario, classificacoes: Classificacao[]): { erros: Erros
       preco: Math.round(preco * 100) / 100,
       precoPromo,
       estoque,
-      marca: f.marca.trim() || 'ROSNER',
+      marca: f.marca.trim(),
       descricao: f.descricao.replace(/\s*\n\s*/g, ' ').trim(),
       ativo: f.ativo,
       destaque: f.destaque,
@@ -189,6 +199,35 @@ function validar(f: Formulario, classificacoes: Classificacao[]): { erros: Erros
       cores,
     },
   }
+}
+
+/** Grade do banco → modelo de edição. */
+function gradeDoProduto(p: ProdutoGestao): CorEdit[] {
+  return (p.grade ?? []).map((c) => ({
+    chave: `cor-${c.id}`,
+    id: c.id,
+    nome: c.nome,
+    hex: c.hex,
+    tamanhos: c.tamanhos.map((t) => ({
+      chave: novaChave('t'),
+      tamanho: t.tamanho,
+      estoque: String(t.estoque),
+      original: t.estoque,
+    })),
+  }))
+}
+
+/** Modelo de edição → grade para gravar (quantidade só vai quando mudou ou é tamanho novo). */
+function gradeParaEnvio(grade: CorEdit[]): GradeCorInput[] {
+  return grade.map((c) => ({
+    id: c.id,
+    nome: c.nome.replace(/\s+/g, ' ').trim(),
+    hex: c.hex,
+    tamanhos: c.tamanhos.map((t) => {
+      const qtd = Number(t.estoque) || 0
+      return t.original === qtd ? { tamanho: t.tamanho } : { tamanho: t.tamanho, estoque: qtd }
+    }),
+  }))
 }
 
 /* ───────────── Fila de imagens ───────────── */
@@ -202,6 +241,8 @@ interface ItemFila {
   erro?: string
   /** false para erros que não se resolvem tentando de novo (formato/tamanho) */
   podeTentar: boolean
+  /** foto de uma cor da grade (chave do cartão da cor); ausente = foto geral */
+  corChave?: string
 }
 
 let contadorFila = 0
@@ -234,11 +275,11 @@ export default function ProdutoFormPage() {
 
   const { dados, erro, recarregar } = useDadosGestao(
     async (f) => {
-      const [classificacoes, produtos] = await Promise.all([
-        f.listarClassificacoes(),
-        id ? f.listarProdutos() : Promise.resolve([] as ProdutoGestao[]),
-      ])
-      return { classificacoes, produto: id ? (produtos.find((p) => p.id === id) ?? null) : null }
+      const [classificacoes, produtos] = await Promise.all([f.listarClassificacoes(), f.listarProdutos()])
+      const marcas = Array.from(new Set(produtos.map((p) => p.marca.trim()).filter(Boolean))).sort((a, b) =>
+        a.localeCompare(b, 'pt-BR'),
+      )
+      return { classificacoes, marcas, produto: id ? (produtos.find((p) => p.id === id) ?? null) : null }
     },
     [id],
   )
@@ -257,6 +298,20 @@ export default function ProdutoFormPage() {
    */
   const estoqueCarregado = useRef<number | null>(null)
 
+  /* ── Grade de cores × tamanhos (só banco na nuvem) ── */
+  const gradeDisponivel = fonte.modo === 'supabase' && !!fonte.salvarGrade
+  const [usarGrade, setUsarGrade] = useState(false)
+  const [grade, setGrade] = useState<CorEdit[]>([])
+  const [errosGrade, setErrosGrade] = useState<Record<string, string>>({})
+  const gradeRef = useRef(grade)
+  useEffect(() => {
+    gradeRef.current = grade
+  }, [grade])
+  const mudarGrade = (g: CorEdit[]) => {
+    setGrade(g)
+    if (Object.keys(errosGrade).length) setErrosGrade({})
+  }
+
   // Sincroniza com os dados carregados; o formulário só é preenchido uma vez por produto
   // (recargas posteriores atualizam imagens/estado sem apagar o que está sendo digitado).
   useEffect(() => {
@@ -268,13 +323,18 @@ export default function ProdutoFormPage() {
         iniciado.current = dados.produto.id
         estoqueCarregado.current = dados.produto.estoque
         setForm(doProduto(dados.produto))
+        const g = gradeDoProduto(dados.produto)
+        setGrade(g)
+        setUsarGrade(gradeDisponivel && g.length > 0)
       }
     } else if (!id && iniciado.current !== 'novo') {
       iniciado.current = 'novo'
       const primeira = dados.classificacoes[0]
       setForm({ ...VAZIO, categoria: primeira?.categoria ?? '', subcategoria: '' })
+      setGrade([])
+      setUsarGrade(gradeDisponivel && CATEGORIAS_COM_GRADE.includes((primeira?.categoria ?? '').toLowerCase()))
     }
-  }, [dados, id])
+  }, [dados, id, gradeDisponivel])
 
   const somenteLeitura = !!produto && !produto.editavel
   const bloqueado = somenteLeitura || salvando
@@ -335,6 +395,11 @@ export default function ProdutoFormPage() {
 
   const imagensSalvas = produto?.imagens ?? []
   const vagas = Math.max(0, limite - imagensSalvas.length - fila.filter((i) => i.estado !== 'erro' || i.podeTentar).length)
+  /** índices das fotos gerais (sem cor) — com a grade ligada, as fotos de cor aparecem em cada cor */
+  const indicesGerais = imagensSalvas
+    .map((_, i) => i)
+    .filter((i) => !usarGrade || produto?.corImagem?.[i] == null)
+  const filaGeral = fila.filter((i) => !usarGrade || !i.corChave)
 
   const tirarDaFila = (chave: string) =>
     setFila((atual) => {
@@ -361,11 +426,17 @@ export default function ProdutoFormPage() {
     while (pendentes.length) {
       const item = pendentes.shift() as ItemFila
       vistos.add(item.chave)
+      // foto de cor ainda não salva: espera o "Salvar" (a cor ganha id no banco)
+      const corId = item.corChave ? (gradeRef.current.find((c) => c.chave === item.corChave)?.id ?? null) : null
+      if (item.corChave && !corId) {
+        total--
+        continue
+      }
       setEnvio({ atual: ++n, total })
       mudarItem(item.chave, { estado: 'enviando', erro: undefined })
       try {
         // No modo local a própria fonte redimensiona a imagem; aqui só vai o arquivo original.
-        const atualizado = await fonte.enviarImagem(idProduto, item.arquivo)
+        const atualizado = await fonte.enviarImagem(idProduto, item.arquivo, corId)
         setProduto(atualizado)
         tirarDaFila(item.chave)
         enviados++
@@ -385,7 +456,7 @@ export default function ProdutoFormPage() {
     return falhas
   }
 
-  function adicionarArquivos(lista: FileList | File[]) {
+  function adicionarArquivos(lista: FileList | File[], corChave?: string) {
     if (somenteLeitura) return
     const arquivos = Array.from(lista)
     if (!arquivos.length) return
@@ -413,6 +484,7 @@ export default function ProdutoFormPage() {
         estado: erroItem ? 'erro' : 'fila',
         erro: erroItem,
         podeTentar,
+        ...(corChave ? { corChave } : {}),
       }
     })
     setFila((atual) => [...atual, ...novos])
@@ -424,6 +496,17 @@ export default function ProdutoFormPage() {
   function tentarDeNovo(item: ItemFila) {
     if (!id || enviando.current) return
     void enviarFila(id, [item])
+  }
+
+  async function moverFotoParaCor(arquivo: string, corId: number | null) {
+    if (!id || !fonte.definirCorImagem) return
+    try {
+      const atualizado = await fonte.definirCorImagem(id, arquivo, corId)
+      setProduto(atualizado)
+      alterou()
+    } catch (e) {
+      show({ title: 'Não foi possível mover a foto', message: mensagemErro(e), tone: 'error' })
+    }
   }
 
   async function confirmarRemocaoImagem() {
@@ -478,20 +561,90 @@ export default function ProdutoFormPage() {
       if (primeiro) document.getElementById(idCampo(primeiro))?.focus()
       return
     }
+    const comGrade = gradeDisponivel && usarGrade
+    if (comGrade) {
+      const eg = validarGrade(grade)
+      setErrosGrade(eg)
+      if (Object.keys(eg).length) {
+        document.getElementById('pf-grade')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        return
+      }
+    }
+    // com grade, total e listas vêm do banco (soma das variações)
+    const base: Partial<ProdutoInput> = { ...input }
+    if (gradeDisponivel) {
+      delete base.tamanhos
+      delete base.cores
+      if (comGrade) delete base.estoque
+    }
+
+    /** grava a grade e atualiza ids/quantidades do formulário com o que o banco devolveu */
+    const gravarGrade = async (idProduto: string): Promise<ProdutoGestao> => {
+      const salvo = await (fonte.salvarGrade as NonNullable<typeof fonte.salvarGrade>)(
+        idProduto,
+        comGrade ? gradeParaEnvio(grade) : [],
+      )
+      const doBanco = salvo.grade ?? []
+      // o banco devolve as cores na mesma ordem: mantém as chaves (fotos na fila continuam ligadas)
+      const atual = gradeRef.current
+      const nova: CorEdit[] = doBanco.map((c, i) => ({
+        chave: atual[i]?.chave ?? `cor-${c.id}`,
+        id: c.id,
+        nome: c.nome,
+        hex: c.hex,
+        tamanhos: c.tamanhos.map((t) => ({
+          chave: atual[i]?.tamanhos.find((x) => x.tamanho === t.tamanho)?.chave ?? novaChave('t'),
+          tamanho: t.tamanho,
+          estoque: String(t.estoque),
+          original: t.estoque,
+        })),
+      }))
+      gradeRef.current = nova
+      setGrade(nova)
+      return salvo
+    }
+
     setSalvando(true)
     try {
       if (id) {
-        const envio: Partial<ProdutoInput> = { ...input }
+        const envio: Partial<ProdutoInput> = { ...base }
         if (fonte.modo === 'supabase' && input.estoque === estoqueCarregado.current) delete envio.estoque
-        const salvo = await fonte.atualizarProduto(id, envio)
+        // desligou a grade: primeiro esvazia (o estoque volta a ser editável), depois grava o resto
+        const tinhaGrade = (produto?.grade?.length ?? 0) > 0
+        if (gradeDisponivel && !comGrade && tinhaGrade) {
+          await gravarGrade(id)
+          envio.estoque = input.estoque
+        }
+        let salvo = await fonte.atualizarProduto(id, envio)
+        if (comGrade) salvo = await gravarGrade(id)
         setProduto(salvo)
         estoqueCarregado.current = salvo.estoque
         setForm(doProduto(salvo))
         alterou()
-        show({ title: 'Produto salvo', message: salvo.nome })
+        // fotos de cores novas esperavam o id da cor
+        const pendentes = filaRef.current.filter((i) => i.estado === 'fila')
+        const falhas = pendentes.length && !enviando.current ? await enviarFila(id, pendentes) : 0
+        if (falhas) {
+          show({ title: 'Produto salvo, mas há fotos com erro', message: `${falhas} foto(s) não foram enviadas.`, tone: 'error', duration: 7000 })
+        } else {
+          show({ title: 'Produto salvo', message: salvo.nome })
+        }
       } else {
-        // 1) cria o produto; 2) envia as imagens da fila para o id recebido
-        const criado = await fonte.criarProduto(input)
+        // 1) cria o produto; 2) grava a grade; 3) envia as imagens da fila para o id recebido
+        // com grade o estoque nasce 0 e vira a soma das variações ao gravar a grade
+        let criado = await fonte.criarProduto({ ...base, estoque: comGrade ? 0 : input.estoque } as ProdutoInput)
+        if (comGrade) {
+          try {
+            criado = await gravarGrade(criado.id)
+          } catch (eGrade) {
+            // o produto já existe: passa a editar ele (o usuário corrige a grade e salva de novo)
+            iniciado.current = criado.id
+            setProduto(criado)
+            setIdCriado(criado.id)
+            alterou()
+            throw eGrade
+          }
+        }
         iniciado.current = criado.id
         setProduto(criado)
         estoqueCarregado.current = criado.estoque
@@ -603,14 +756,21 @@ export default function ProdutoFormPage() {
                 />
                 <Campo
                   rotulo="Marca"
+                  obrigatorio
                   id={idCampo('marca')}
                   value={form.marca}
                   maxLength={MAX_MARCA}
                   onChange={(e) => definir('marca', e.target.value)}
                   erro={erros.marca}
-                  dica="Vazio = ROSNER"
+                  dica="A marca do fabricante (Nike, Lacoste…). Use ROSNER só para a linha própria."
                   autoComplete="off"
+                  list="pf-marcas"
                 />
+                <datalist id="pf-marcas">
+                  {(dados?.marcas ?? []).map((m) => (
+                    <option key={m} value={m} />
+                  ))}
+                </datalist>
                 <Campo rotulo="Gênero" erro={erros.genero}>
                   <select
                     id={idCampo('genero')}
@@ -634,6 +794,10 @@ export default function ProdutoFormPage() {
                       definir('categoria', e.target.value)
                       definir('subcategoria', '')
                       setNovaSub(null)
+                      // produto novo sem cores ainda: liga/desliga a grade conforme a categoria
+                      if (!id && gradeDisponivel && !grade.length) {
+                        setUsarGrade(CATEGORIAS_COM_GRADE.includes(e.target.value.toLowerCase()))
+                      }
                     }}
                   >
                     {!form.categoria && <option value="">Escolha…</option>}
@@ -761,19 +925,81 @@ export default function ProdutoFormPage() {
                   }
                   autoComplete="off"
                 />
-                <Campo
-                  rotulo="Estoque (unidades)"
-                  obrigatorio
-                  id={idCampo('estoque')}
-                  inputMode="numeric"
-                  value={form.estoque}
-                  onChange={(e) => definir('estoque', e.target.value.replace(/[^\d]/g, ''))}
-                  erro={erros.estoque}
-                  autoComplete="off"
-                />
+                {gradeDisponivel && usarGrade ? (
+                  <Campo
+                    rotulo="Estoque (unidades)"
+                    id={idCampo('estoque')}
+                    value={String(totalGrade(grade))}
+                    readOnly
+                    dica="Soma das quantidades por cor e tamanho."
+                  />
+                ) : (
+                  <Campo
+                    rotulo="Estoque (unidades)"
+                    obrigatorio
+                    id={idCampo('estoque')}
+                    inputMode="numeric"
+                    value={form.estoque}
+                    onChange={(e) => definir('estoque', e.target.value.replace(/[^\d]/g, ''))}
+                    erro={erros.estoque}
+                    autoComplete="off"
+                  />
+                )}
               </div>
             </Card>
 
+            {gradeDisponivel ? (
+              <div id="pf-grade">
+                <Card
+                  titulo="Cores e tamanhos"
+                  subtitulo="Cada cor tem suas fotos e a quantidade de cada tamanho. O estoque total é a soma."
+                >
+                  <Interruptor
+                    rotulo="Este produto tem cores e tamanhos"
+                    descricao={
+                      usarGrade
+                        ? 'O cliente escolhe a cor e o tamanho na loja; cada combinação tem seu próprio estoque.'
+                        : 'Desligado = produto sem variação (perfume, relógio…), com um estoque único.'
+                    }
+                    checked={usarGrade}
+                    onChange={(v) => {
+                      setUsarGrade(v)
+                      setErrosGrade({})
+                    }}
+                    disabled={bloqueado}
+                  />
+                  {usarGrade ? (
+                    <GradeEditor
+                      grade={grade}
+                      onChange={mudarGrade}
+                      erros={errosGrade}
+                      bloqueado={bloqueado}
+                      produtoSalvo={!!id}
+                      enviando={!!envio}
+                      fotosSalvas={(cor) => {
+                        const c = cor.id ? produto?.grade?.find((x) => x.id === cor.id) : undefined
+                        return (c?.imagens ?? []).map((src, i): FotoSalva => ({ src, arquivo: c?.arquivosImagem[i] ?? src }))
+                      }}
+                      fila={(cor) => fila.filter((i) => i.corChave === cor.chave)}
+                      onAdicionarFotos={(cor, arqs) => adicionarArquivos(arqs, cor.chave)}
+                      onRemoverFoto={(f) => {
+                        const i = produto?.arquivosImagem.indexOf(f.arquivo) ?? -1
+                        setRemoverImg({ arquivo: f.arquivo, indice: Math.max(0, i) })
+                      }}
+                      onDescartarFoto={tirarDaFila}
+                      onTentarFoto={(item) => tentarDeNovo(item)}
+                    />
+                  ) : (
+                    (produto?.grade?.length ?? 0) > 0 && (
+                      <p className="gst-grade__aviso" role="note">
+                        <AlertTriangle size={14} aria-hidden /> Ao salvar, as cores e tamanhos cadastrados serão
+                        removidos e o produto passa a ter só o estoque único (as fotos continuam no produto).
+                      </p>
+                    )
+                  )}
+                </Card>
+              </div>
+            ) : (
             <Card titulo="Variações" subtitulo="Separe por ponto e vírgula ou vírgula. Opcional.">
               <div className="gst-grid">
                 <Campo
@@ -796,24 +1022,47 @@ export default function ProdutoFormPage() {
                 />
               </div>
             </Card>
+            )}
           </fieldset>
 
           <Card
-            titulo="Imagens"
+            titulo={gradeDisponivel && usarGrade ? 'Fotos gerais (todas as cores)' : 'Imagens'}
             subtitulo={
-              fonte.modo === 'local'
+              gradeDisponivel && usarGrade
+                ? 'Opcional: fotos que valem para qualquer cor (detalhe da etiqueta, tecido…). As fotos de cada cor ficam no cartão da cor, acima.'
+                : fonte.modo === 'local'
                 ? `Até ${limite} por produto. No modo demonstração as imagens são reduzidas (lado maior 900 px) e guardadas só neste navegador.`
                 : fonte.modo === 'supabase'
                   ? `Até ${limite} por produto, JPG, PNG, WEBP ou GIF de até 15 MB. Ficam guardadas no banco na nuvem.`
                   : `Até ${limite} por produto, JPG, PNG, WEBP ou GIF de até 15 MB. Ficam na pasta IMG do CRM.`
             }
           >
-            {(imagensSalvas.length > 0 || fila.length > 0) && (
+            {(indicesGerais.length > 0 || filaGeral.length > 0) && (
               <ul className="gst-imgs" aria-label="Imagens do produto">
-                {imagensSalvas.map((src, i) => (
-                  <li key={`${produto?.arquivosImagem[i] ?? src}-${i}`} className="gst-img">
-                    <ImagemSalva src={src} indice={i} />
+                {indicesGerais.map((i) => (
+                  <li key={`${produto?.arquivosImagem[i] ?? imagensSalvas[i]}-${i}`} className="gst-img">
+                    <ImagemSalva src={imagensSalvas[i]} indice={i} />
                     {i === 0 && <span className="gst-img__tag">Capa</span>}
+                    {gradeDisponivel && usarGrade && !somenteLeitura && produto?.arquivosImagem[i] && grade.some((c) => c.id) && (
+                      <select
+                        className="gst-img__cor"
+                        value=""
+                        aria-label={`Amarrar a imagem ${i + 1} a uma cor`}
+                        disabled={!!envio || salvando}
+                        onChange={(e) => {
+                          if (e.target.value) void moverFotoParaCor(produto.arquivosImagem[i], Number(e.target.value))
+                        }}
+                      >
+                        <option value="">Amarrar à cor…</option>
+                        {grade
+                          .filter((c) => c.id)
+                          .map((c) => (
+                            <option key={c.chave} value={String(c.id)}>
+                              {c.nome}
+                            </option>
+                          ))}
+                      </select>
+                    )}
                     {!somenteLeitura && produto?.arquivosImagem[i] && (
                       <button
                         type="button"
@@ -827,7 +1076,7 @@ export default function ProdutoFormPage() {
                     )}
                   </li>
                 ))}
-                {fila.map((item) => (
+                {filaGeral.map((item) => (
                   <li key={item.chave} className={cx('gst-img', 'is-pending', item.estado === 'erro' && 'is-error')}>
                     {item.preview ? <img src={item.preview} alt={`Pré-visualização de ${item.arquivo.name}`} /> : null}
                     <div className="gst-img__status">

@@ -20,7 +20,7 @@ import { ErroGestao } from '@/gestao/data/types'
 import { registrarPedidoNaNuvem, registrarVendaDoSite } from '@/gestao/data/vendaSite'
 import type { CheckoutData, Order } from '@/types'
 import { cx, formatBRL } from '@/utils/format'
-import { generateOrderNumber } from '@/utils/products'
+import { generateOrderNumber, imageForColor } from '@/utils/products'
 import { writeJSON } from '@/utils/storage'
 import { maskCep, maskPhone, validateCheckout, type CheckoutErrors } from '@/utils/validators'
 import Button from '@/components/ui/Button'
@@ -274,7 +274,7 @@ export default function Checkout() {
           slug: l.product.slug,
           name: l.product.name,
           brand: l.product.brand,
-          image: l.product.image,
+          image: imageForColor(l.product, l.color),
           size: l.size,
           color: l.color,
           quantity: l.quantity,
@@ -471,7 +471,7 @@ export default function Checkout() {
             {lines.map((l) => (
               <li key={l.key} className="sline">
                 <span className="sline__thumb">
-                  <SmartImage src={l.product.image} alt="" maxWidth={200} sizes="64px" label={l.product.brand} />
+                  <SmartImage src={imageForColor(l.product, l.color)} alt="" maxWidth={200} sizes="64px" label={l.product.brand} />
                   <b>{l.quantity}</b>
                 </span>
                 <span className="sline__text">

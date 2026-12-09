@@ -4,7 +4,13 @@ import { PRODUCTS } from '@/data/products'
 import { clienteDoCrm, produtoIdParaCrm, vendaDoCrm } from './crmSource'
 import { CONFIG_SUPABASE, BUCKET_PRODUTOS, hostSupabase, urlImagemSupabase } from './supabaseConfig'
 import { MENSAGEM_SESSAO_NUVEM, obterCliente, traduzirErroSupabase } from './supabaseClient'
-import { COLUNAS_VW_PRODUTOS, dataHoraLocal, linhaParaProdutoCrm, PAGINA_SUPABASE } from './supabaseRest'
+import {
+  colunasVwProdutos,
+  dataHoraLocal,
+  ehColunaGradeInexistente,
+  linhaParaProdutoCrm,
+  PAGINA_SUPABASE,
+} from './supabaseRest'
 import {
   ErroGestao,
   type Classificacao,
@@ -13,6 +19,7 @@ import {
   type ClienteInput,
   type Configuracoes,
   type GestaoDataSource,
+  type GradeCorInput,
   type ProdutoGestao,
   type ProdutoInput,
   type StatusFonte,
@@ -31,7 +38,7 @@ import {
 const MENSAGEM_DEMO =
   'Produtos demonstrativos são somente leitura. Cadastre o produto para editá-lo.'
 const LIMITE_IMAGEM_BYTES = 15 * 1024 * 1024
-const MAX_IMAGENS = 10
+const MAX_IMAGENS = 40
 
 const DEMOS_POR_ID = new Map(PRODUCTS.map((p) => [p.id, p]))
 
@@ -58,6 +65,18 @@ async function executar<T>(
     throw traduzirErroSupabase(e, mensagens)
   }
   return exigir<T>(r, mensagens)
+}
+
+/**
+ * Consulta à vw_produtos que tenta com a coluna `grade` e, se a migração de variações ainda não
+ * foi aplicada (42703), repete sem ela.
+ */
+async function comFallbackGrade<T>(
+  consulta: (colunas: string) => PromiseLike<{ data: unknown; error: unknown }>,
+): Promise<{ data: unknown; error: unknown }> {
+  const r = await consulta(colunasVwProdutos())
+  if (r.error && ehColunaGradeInexistente(r.error)) return consulta(colunasVwProdutos())
+  return r as { data: T; error: unknown }
 }
 
 /**
@@ -350,7 +369,7 @@ export function criarSupabaseSource(): GestaoDataSource {
   async function lerProduto(n: number): Promise<ProdutoGestao> {
     const sb = await obterCliente()
     const linha = await executar<unknown>(() =>
-      sb.from('vw_produtos').select(COLUNAS_VW_PRODUTOS).eq('id', n).maybeSingle(),
+      comFallbackGrade((colunas) => sb.from('vw_produtos').select(colunas).eq('id', n).maybeSingle()),
     )
     const produto = linha ? paraGestao(linha) : null
     if (!produto) throw new ErroGestao('Produto não encontrado.', 404)
@@ -429,7 +448,7 @@ export function criarSupabaseSource(): GestaoDataSource {
   async function lerLinhasProdutos(): Promise<unknown[]> {
     const sb = await obterCliente()
     return paginar<unknown>((de, ate) =>
-      sb.from('vw_produtos').select(COLUNAS_VW_PRODUTOS).order('id').range(de, ate),
+      comFallbackGrade((colunas) => sb.from('vw_produtos').select(colunas).order('id').range(de, ate)),
     )
   }
 
@@ -615,7 +634,7 @@ export function criarSupabaseSource(): GestaoDataSource {
       await removerDoStorage(sb, caminhos)
     },
 
-    async enviarImagem(id, arquivo) {
+    async enviarImagem(id, arquivo, corId) {
       const n = idProduto(id)
       if (!(arquivo instanceof Blob) || arquivo.size === 0) {
         throw new ErroGestao('Formato de imagem não suportado (use JPG, PNG, WEBP ou GIF).', 415)
@@ -649,7 +668,9 @@ export function criarSupabaseSource(): GestaoDataSource {
       )
 
       try {
-        await executar<unknown>(() => sb.from('produto_imagens').insert({ produto_id: n, caminho, ordem }))
+        await executar<unknown>(() =>
+          sb.from('produto_imagens').insert({ produto_id: n, caminho, ordem, ...(corId ? { cor_id: corId } : {}) }),
+        )
       } catch (e) {
         // a linha não foi gravada (ex.: limite atingido por outra aba): não deixa arquivo órfão
         await removerDoStorage(sb, [caminho])
@@ -673,6 +694,37 @@ export function criarSupabaseSource(): GestaoDataSource {
         throw new ErroGestao('Imagem não encontrada neste produto.', 404)
       }
       await removerDoStorage(sb, [caminho])
+      return lerProduto(n)
+    },
+
+    async salvarGrade(id, grade: GradeCorInput[]) {
+      const n = idProduto(id)
+      if (!Array.isArray(grade)) throw new ErroGestao('Grade de cores e tamanhos inválida.', 400)
+      const corpo = grade.map((c) => ({
+        ...(c.id ? { id: c.id } : {}),
+        nome: limparTexto(c.nome).replace(/;/g, ' ').trim(),
+        hex: String(c.hex ?? '').trim().toUpperCase(),
+        tamanhos: c.tamanhos.map((t) => ({
+          tamanho: limparTexto(t.tamanho).replace(/;/g, ' ').trim().toUpperCase(),
+          ...(t.estoque !== undefined ? { estoque: t.estoque } : {}),
+        })),
+      }))
+      const sb = await obterCliente()
+      await executar<unknown>(() => sb.rpc('salvar_grade', { p_produto: n, p_grade: corpo }), {
+        // migração de variações ainda não aplicada no banco
+        PGRST202: ['O banco na nuvem ainda não tem a grade de cores e tamanhos (falta aplicar a migração de variações).', 501],
+      })
+      return lerProduto(n)
+    },
+
+    async definirCorImagem(id, arquivo, corId) {
+      const n = idProduto(id)
+      const caminho = String(arquivo ?? '').trim()
+      const sb = await obterCliente()
+      const linhas = await executar<Array<{ id: number }> | null>(() =>
+        sb.from('produto_imagens').update({ cor_id: corId }).eq('produto_id', n).eq('caminho', caminho).select('id'),
+      )
+      if (!linhas?.length) throw new ErroGestao('Imagem não encontrada neste produto.', 404)
       return lerProduto(n)
     },
 

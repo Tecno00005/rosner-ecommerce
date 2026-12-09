@@ -708,3 +708,20 @@
   gap: 14px;
   margin-top: 14px;
 }
+
+/* tamanho indisponível na cor escolhida (grade) */
+.size-chip.is-out,
+.size-chip:disabled {
+  position: relative;
+  color: var(--muted, rgba(244, 242, 238, 0.4));
+  border-style: dashed;
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  background: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px));
+}
+.size-chip.is-out:hover,
+.size-chip:disabled:hover {
+  border-color: var(--line-soft);
+  transform: none;
+}
