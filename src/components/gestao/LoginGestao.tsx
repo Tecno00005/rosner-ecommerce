@@ -25,9 +25,11 @@ export function useSemIndexacao(): void {
 /** Link discreto para usar a demonstração local (dados só neste navegador). */
 function LinkDemonstracao() {
   const { trocarConexao } = useGestao()
+  // no site publicado (build de produção) o atalho para o modo local não aparece
+  if (!import.meta.env.DEV) return null
   return (
     <button type="button" className="gst-link-btn gst-small" onClick={() => trocarConexao({ modo: 'local' })}>
-      <FlaskConical size={13} aria-hidden /> Explorar demonstração (dados só neste navegador)
+      <FlaskConical size={13} aria-hidden /> Usar modo local de testes (dados só neste navegador)
     </button>
   )
 }

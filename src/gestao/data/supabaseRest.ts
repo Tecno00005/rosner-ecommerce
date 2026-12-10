@@ -177,7 +177,7 @@ async function buscarMostrarDemonstrativos(): Promise<boolean> {
   // o visitante só pode ler ESTA coluna (e o id) de configuracoes
   const dados = await getJson('/rest/v1/configuracoes?select=mostrar_demonstrativos&id=is.true')
   const linha = Array.isArray(dados) ? (dados[0] as Record<string, unknown> | undefined) : undefined
-  return linha?.mostrar_demonstrativos !== false
+  return linha?.mostrar_demonstrativos === true
 }
 
 /**
@@ -187,8 +187,8 @@ async function buscarMostrarDemonstrativos(): Promise<boolean> {
 export async function buscarCatalogoSupabase(): Promise<CatalogoPublico> {
   const [linhas, mostrarDemonstrativos] = await Promise.all([
     buscarLinhasProdutos(),
-    // sem a configuração, vale o padrão (mostrar), como no CRM
-    buscarMostrarDemonstrativos().catch(() => true),
+    // loja real: sem a configuração (ou com erro), os produtos de exemplo NÃO aparecem
+    buscarMostrarDemonstrativos().catch(() => false),
   ])
   const produtos = linhas.map(linhaParaProdutoCrm).filter((p): p is ProdutoCRM => p !== null)
   return normalizarCatalogoPublico({

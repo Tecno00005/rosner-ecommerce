@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useIsPresent } from 'framer-motion'
-import { ArrowLeft, Info, Lock, ShoppingBag } from 'lucide-react'
+import { ArrowLeft, MessageCircle, ShoppingBag, Store, Truck } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -9,6 +9,7 @@ import {
   type ChangeEvent,
   type FormEvent,
   type InputHTMLAttributes,
+  type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
@@ -18,11 +19,19 @@ import { useCart } from '@/context/CartContext'
 import { lerConexao } from '@/gestao/data/conexao'
 import { ErroGestao } from '@/gestao/data/types'
 import { registrarPedidoNaNuvem, registrarVendaDoSite } from '@/gestao/data/vendaSite'
-import type { CheckoutData, Order } from '@/types'
+import type { CheckoutData, DeliveryMethod, Order, PaymentMethod } from '@/types'
 import { cx, formatBRL } from '@/utils/format'
 import { generateOrderNumber, imageForColor } from '@/utils/products'
 import { writeJSON } from '@/utils/storage'
-import { maskCep, maskPhone, validateCheckout, type CheckoutErrors } from '@/utils/validators'
+import {
+  maskCep,
+  maskPhone,
+  validateCheckout,
+  type CheckoutChoices,
+  type CheckoutErrors,
+  type CheckoutField,
+} from '@/utils/validators'
+import { DELIVERY_LABELS, PAYMENT_LABELS, PICKUP_ADDRESS, whatsappOrderUrl } from '@/utils/whatsapp'
 import Button from '@/components/ui/Button'
 import SmartImage from '@/components/ui/SmartImage'
 
@@ -30,13 +39,34 @@ const EMPTY: CheckoutData = {
   name: '',
   phone: '',
   email: '',
-  cep: '',
+  // Imbituva tem CEP único; o cliente pode corrigir
+  cep: '84430-000',
   address: '',
   number: '',
+  district: '',
   complement: '',
 }
 
-type Touched = Partial<Record<keyof CheckoutData, boolean>>
+const NO_CHOICES: CheckoutChoices = { payment: '', delivery: '' }
+
+const PAYMENT_OPTIONS: PaymentMethod[] = ['pix', 'credito', 'debito', 'dinheiro']
+
+type Touched = Partial<Record<CheckoutField, boolean>>
+
+/**
+ * Leva o cliente ao WhatsApp da loja com o pedido pronto. Usa location.href (window.open depois
+ * de um await é bloqueado). Pequeno atraso para a confirmação já estar no histórico: ao voltar do
+ * WhatsApp, o cliente cai nela e tem o botão "Enviar pedido pelo WhatsApp".
+ * `antes`: registro ainda em andamento (modos local/CRM); sair da página antes dele terminar
+ * cancelaria a requisição e o pedido não chegaria à gestão.
+ */
+function abrirWhatsApp(order: Order, antes: Promise<unknown> = Promise.resolve()): void {
+  const url = whatsappOrderUrl(order)
+  const atraso = new Promise<void>((ok) => window.setTimeout(ok, 350))
+  void Promise.all([antes.catch(() => undefined), atraso]).then(() => {
+    window.location.href = url
+  })
+}
 
 /* ───────────── Banco na nuvem: pedido pendente (reaproveitamento do número) ───────────── */
 
@@ -139,10 +169,75 @@ function Field({ name, label, value, error, optional, onChange, className, ...re
   )
 }
 
+interface ChoiceGroupProps<T extends string> {
+  name: 'payment' | 'delivery'
+  legend: string
+  value: T | ''
+  options: Array<{ value: T; label: string; hint?: string; icon?: ReactNode }>
+  error?: string
+  onChange: (value: T) => void
+  className?: string
+}
+
+/** Grupo de opções (rádio) em cartões; o primeiro rádio recebe o id `f-<name>` para o foco de erro. */
+function ChoiceGroup<T extends string>({ name, legend, value, options, error, onChange, className }: ChoiceGroupProps<T>) {
+  const uid = useId()
+  return (
+    <div
+      className={cx('choice', error && 'has-error', className)}
+      role="radiogroup"
+      aria-labelledby={`${uid}-legend`}
+      aria-describedby={error ? `${uid}-err` : undefined}
+      aria-invalid={error ? true : undefined}
+    >
+      <span id={`${uid}-legend`} className="sr-only">
+        {legend}
+      </span>
+      {options.map((o, i) => (
+        <label key={o.value} className={cx('choice__opt', value === o.value && 'is-selected')}>
+          <input
+            type="radio"
+            id={i === 0 ? `f-${name}` : undefined}
+            name={name}
+            value={o.value}
+            checked={value === o.value}
+            onChange={() => onChange(o.value)}
+          />
+          {o.icon && (
+            <span className="choice__icon" aria-hidden>
+              {o.icon}
+            </span>
+          )}
+          <span className="choice__text">
+            <span className="choice__label">{o.label}</span>
+            {o.hint && <span className="choice__hint">{o.hint}</span>}
+          </span>
+        </label>
+      ))}
+      <AnimatePresence initial={false}>
+        {error && (
+          <motion.span
+            id={`${uid}-err`}
+            className="field__error choice__error"
+            role="alert"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            {error}
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
 export default function Checkout() {
   const navigate = useNavigate()
   const { lines, subtotal, savings, count, clear } = useCart()
   const [form, setForm] = useState<CheckoutData>(EMPTY)
+  const [choices, setChoices] = useState<CheckoutChoices>(NO_CHOICES)
   const [touched, setTouched] = useState<Touched>({})
   const [submitting, setSubmitting] = useState(false)
   /** Modo banco na nuvem: erro ao registrar o pedido (estoque, conexão…), exibido junto ao botão. */
@@ -166,9 +261,16 @@ export default function Checkout() {
   }, [])
 
   // Erros derivados do estado atual: nunca ficam "velhos", mesmo com autofill do navegador.
-  const errors: CheckoutErrors = useMemo(() => validateCheckout(form), [form])
+  const errors: CheckoutErrors = useMemo(() => validateCheckout(form, choices), [form, choices])
 
-  const shipping = subtotal >= SITE.freeShippingThreshold ? 0 : SITE.flatShipping
+  const delivery = choices.delivery
+  const isDelivery = delivery === 'entrega'
+  /** Frete: retirada na loja não tem; entrega segue a regra da loja (grátis a partir do mínimo). */
+  // compara em centavos: a soma em ponto flutuante pode dar 598,9999… num subtotal de R$ 599,00,
+  // e o banco (que soma em numeric) daria frete grátis, gravando um total diferente da mensagem
+  const deliveryShipping =
+    Math.round(subtotal * 100) >= Math.round(SITE.freeShippingThreshold * 100) ? 0 : SITE.flatShipping
+  const shipping = delivery === 'entrega' ? deliveryShipping : 0
   const total = subtotal + shipping
 
   const set =
@@ -178,9 +280,25 @@ export default function Checkout() {
       setForm((prev) => ({ ...prev, [key]: value }))
     }
 
+  const choose = <K extends keyof CheckoutChoices>(key: K) => (value: CheckoutChoices[K]) => {
+    setChoices((prev) => ({ ...prev, [key]: value }))
+    setTouched((t) => ({ ...t, [key]: true }))
+  }
+
   const blur = (key: keyof CheckoutData) => () => setTouched((t) => ({ ...t, [key]: true }))
 
-  const visibleError = (key: keyof CheckoutData) => (touched[key] ? errors[key] : undefined)
+  const visibleError = (key: CheckoutField) => (touched[key] ? errors[key] : undefined)
+
+  /** Conclui o pedido: guarda, mostra a confirmação, esvazia a sacola e leva ao WhatsApp da loja. */
+  const concluir = (order: Order, registro?: Promise<unknown>) => {
+    writeJSON(SITE.storage.lastOrder, order)
+    // só navega/redireciona se o checkout ainda estiver aberto (o usuário pode ter saído)
+    if (activeRef.current) {
+      navigate(`/pedido/${order.id}`, { replace: true })
+      abrirWhatsApp(order, registro)
+    }
+    clear()
+  }
 
   /** Modo banco na nuvem: envia o pedido e só conclui (confirmação + sacola vazia) se o banco gravar. */
   const enviarParaNuvem = async (inicial: Order, signature: string, pendente: PedidoPendente | null) => {
@@ -228,9 +346,7 @@ export default function Checkout() {
     limparPendente()
     // o pedido já está no banco: guarda e esvazia a sacola mesmo se o usuário saiu da página
     // (evita um pedido duplicado), mas só navega se o checkout ainda estiver aberto
-    writeJSON(SITE.storage.lastOrder, order)
-    if (activeRef.current) navigate(`/pedido/${order.id}`, { replace: true })
-    clear()
+    concluir(order)
   }
 
   const onSubmit = (e: FormEvent) => {
@@ -241,16 +357,22 @@ export default function Checkout() {
       name: true,
       phone: true,
       email: true,
+      delivery: true,
       cep: true,
       address: true,
       number: true,
+      district: true,
       complement: true,
+      payment: true,
     })
-    const first = (Object.keys(found) as Array<keyof CheckoutData>)[0]
+    const first = (Object.keys(found) as CheckoutField[])[0]
     if (first) {
       document.getElementById(`f-${first}`)?.focus()
       return
     }
+    // a validação garante as duas escolhas
+    const payment = choices.payment as PaymentMethod
+    const deliveryMethod = choices.delivery as DeliveryMethod
 
     setSubmitting(true)
     setOrderError(null)
@@ -259,9 +381,25 @@ export default function Checkout() {
       timerRef.current = undefined
       if (!activeRef.current) return
       const cloud = lerConexao().modo === 'supabase'
-      const customer = { ...form, name: form.name.trim(), email: form.email.trim() }
+      const entrega = deliveryMethod === 'entrega'
+      const customer: CheckoutData = {
+        name: form.name.trim(),
+        phone: form.phone,
+        email: form.email.trim(),
+        // retirada na loja: nenhum endereço é guardado
+        cep: entrega ? form.cep : '',
+        address: entrega ? form.address.trim() : '',
+        number: entrega ? form.number.trim() : '',
+        district: entrega ? (form.district ?? '').trim() : '',
+        complement: entrega ? form.complement.trim() : '',
+      }
       const signature = cloud
-        ? JSON.stringify([customer, lines.map((l) => [l.product.id, l.size, l.color, l.quantity, l.unitPrice])])
+        ? JSON.stringify([
+            customer,
+            payment,
+            deliveryMethod,
+            lines.map((l) => [l.product.id, l.size, l.color, l.quantity, l.unitPrice]),
+          ])
         : ''
       const salvo = cloud ? lerPendente() : null
       const pendente = salvo && (salvo.incerto || salvo.signature === signature) ? salvo : null
@@ -284,18 +422,18 @@ export default function Checkout() {
         savings,
         shipping,
         total,
+        payment,
+        delivery: deliveryMethod,
       }
       if (cloud) {
         // Banco na nuvem: o pedido só é concluído depois que o banco confirmar (estoque, preço).
         void enviarParaNuvem(order, signature, pendente)
         return
       }
-      writeJSON(SITE.storage.lastOrder, order)
-      // Registra a venda na gestão em segundo plano (nunca lança; não segura a navegação)
-      void registrarVendaDoSite(order)
-      navigate(`/pedido/${order.id}`, { replace: true })
-      clear()
-    }, 1400)
+      // Registra a venda na gestão em segundo plano (nunca lança, no máximo 6 s). A confirmação
+      // aparece na hora; só a ida ao WhatsApp (que sai da página) espera o registro terminar.
+      concluir(order, registrarVendaDoSite(order))
+    }, 900)
   }
 
   if (lines.length === 0 && !submitting) {
@@ -305,15 +443,18 @@ export default function Checkout() {
           <ShoppingBag size={36} strokeWidth={1.2} aria-hidden />
         </span>
         <h1 className="empty-state__title">Sua sacola está vazia</h1>
-        <p className="empty-state__text">
-          Adicione algumas peças para simular um pedido. Nada é cobrado nem enviado.
-        </p>
+        <p className="empty-state__text">Adicione peças à sacola para fazer seu pedido.</p>
         <Button to="/loja" variant="gold" size="lg" arrow>
-          EXPLORAR COLEÇÃO
+          VER A LOJA
         </Button>
       </div>
     )
   }
+
+  const deliveryHint =
+    deliveryShipping === 0
+      ? 'Frete grátis neste pedido'
+      : `Frete ${formatBRL(SITE.flatShipping)}. Grátis a partir de ${formatBRL(SITE.freeShippingThreshold)}`
 
   return (
     <div className="checkout">
@@ -332,21 +473,6 @@ export default function Checkout() {
             <span>3</span> Confirmação
           </li>
         </ol>
-      </div>
-
-      <div className="demo-banner" role="note">
-        <Info size={18} aria-hidden />
-        {lerConexao().modo === 'supabase' ? (
-          <p>
-            <strong>Ambiente demonstrativo.</strong> Nenhuma cobrança é feita e nenhum produto será entregue. Seus
-            dados de contato e os itens do pedido ficam registrados no sistema da loja.
-          </p>
-        ) : (
-          <p>
-            <strong>Ambiente demonstrativo.</strong> Nenhum dado é enviado a servidores, nenhuma cobrança é
-            feita e nenhum produto será entregue.
-          </p>
-        )}
       </div>
 
       <div className="checkout__grid">
@@ -369,19 +495,19 @@ export default function Checkout() {
               onChange={set('name')}
               onBlur={blur('name')}
               autoComplete="name"
-              placeholder="Como no documento"
+              placeholder="Nome e sobrenome"
             />
             <div className="field-row">
               <Field
                 name="phone"
-                label="Telefone"
+                label="WhatsApp"
                 value={form.phone}
                 error={visibleError('phone')}
                 onChange={set('phone', maskPhone)}
                 onBlur={blur('phone')}
                 autoComplete="tel"
                 inputMode="tel"
-                placeholder="(11) 90000-0000"
+                placeholder="(42) 99999-9999"
               />
               <Field
                 name="email"
@@ -398,59 +524,127 @@ export default function Checkout() {
           </fieldset>
 
           <fieldset className="fset">
-            <legend>Entrega</legend>
-            <div className="field-row field-row--cep">
-              <Field
-                name="cep"
-                label="CEP"
-                value={form.cep}
-                error={visibleError('cep')}
-                onChange={set('cep', maskCep)}
-                onBlur={blur('cep')}
-                autoComplete="postal-code"
-                inputMode="numeric"
-                placeholder="00000-000"
-              />
-              <span className="field-hint">Preencha manualmente — nenhuma consulta externa é feita.</span>
-            </div>
-            <Field
-              name="address"
-              label="Endereço"
-              value={form.address}
-              error={visibleError('address')}
-              onChange={set('address')}
-              onBlur={blur('address')}
-              autoComplete="address-line1"
-              placeholder="Rua, avenida…"
+            <legend>Recebimento</legend>
+            <ChoiceGroup<DeliveryMethod>
+              name="delivery"
+              legend="Como você quer receber o pedido"
+              className="choice--2"
+              value={choices.delivery}
+              error={visibleError('delivery')}
+              onChange={choose('delivery')}
+              options={[
+                {
+                  value: 'retirada',
+                  label: DELIVERY_LABELS.retirada,
+                  hint: `${PICKUP_ADDRESS}. Sem frete`,
+                  icon: <Store size={20} strokeWidth={1.6} />,
+                },
+                {
+                  value: 'entrega',
+                  label: DELIVERY_LABELS.entrega,
+                  hint: deliveryHint,
+                  icon: <Truck size={20} strokeWidth={1.6} />,
+                },
+              ]}
             />
-            <div className="field-row field-row--num">
-              <Field
-                name="number"
-                label="Número"
-                value={form.number}
-                error={visibleError('number')}
-                onChange={set('number')}
-                onBlur={blur('number')}
-                autoComplete="off"
-                placeholder="123"
-              />
-              <Field
-                name="complement"
-                label="Complemento"
-                optional
-                value={form.complement}
-                error={visibleError('complement')}
-                onChange={set('complement')}
-                onBlur={blur('complement')}
-                autoComplete="address-line2"
-                placeholder="Apto, bloco…"
-              />
-            </div>
+            <AnimatePresence initial={false}>
+              {isDelivery && (
+                <motion.div
+                  key="endereco"
+                  className="checkout__address"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.25 }}
+                >
+                  <p className="field-hint field-hint--block">Entregamos somente em Imbituva - PR.</p>
+                  <div className="field-row field-row--cep">
+                    <Field
+                      name="cep"
+                      label="CEP"
+                      value={form.cep}
+                      error={visibleError('cep')}
+                      onChange={set('cep', maskCep)}
+                      onBlur={blur('cep')}
+                      autoComplete="postal-code"
+                      inputMode="numeric"
+                      placeholder="84430-000"
+                    />
+                    <Field
+                      name="address"
+                      label="Rua"
+                      value={form.address}
+                      error={visibleError('address')}
+                      onChange={set('address')}
+                      onBlur={blur('address')}
+                      autoComplete="address-line1"
+                      placeholder="Rua, avenida…"
+                    />
+                  </div>
+                  <div className="field-row field-row--num">
+                    <Field
+                      name="number"
+                      label="Número"
+                      value={form.number}
+                      error={visibleError('number')}
+                      onChange={set('number')}
+                      onBlur={blur('number')}
+                      autoComplete="off"
+                      placeholder="123"
+                    />
+                    <Field
+                      name="district"
+                      label="Bairro"
+                      value={form.district ?? ''}
+                      error={visibleError('district')}
+                      onChange={set('district')}
+                      onBlur={blur('district')}
+                      autoComplete="address-level3"
+                      placeholder="Centro"
+                    />
+                  </div>
+                  <Field
+                    name="complement"
+                    label="Complemento"
+                    optional
+                    value={form.complement}
+                    error={visibleError('complement')}
+                    onChange={set('complement')}
+                    onBlur={blur('complement')}
+                    autoComplete="address-line2"
+                    placeholder="Apto, bloco, ponto de referência"
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </fieldset>
+
+          <fieldset className="fset">
+            <legend>Pagamento</legend>
+            <p className="field-hint field-hint--block checkout__pay-note">
+              Você não paga nada agora: o pagamento é combinado pelo WhatsApp da loja, logo depois do pedido.
+            </p>
+            <ChoiceGroup<PaymentMethod>
+              name="payment"
+              legend="Forma de pagamento"
+              className="choice--4"
+              value={choices.payment}
+              error={visibleError('payment')}
+              onChange={choose('payment')}
+              options={PAYMENT_OPTIONS.map((p) => ({ value: p, label: PAYMENT_LABELS[p] }))}
+            />
           </fieldset>
 
           <div className="checkout__submit">
-            <Button type="submit" variant="gold" size="lg" full icon={<Lock size={17} aria-hidden />} disabled={submitting}>
-              {submitting ? 'PROCESSANDO…' : 'SIMULAR PEDIDO'}
+            <Button
+              type="submit"
+              variant="gold"
+              size="lg"
+              full
+              icon={<MessageCircle size={17} aria-hidden />}
+              disabled={submitting}
+            >
+              {submitting ? 'Enviando…' : 'Finalizar pedido'}
             </Button>
             {orderError && (
               <p className="field__error checkout__error" role="alert">
@@ -458,7 +652,7 @@ export default function Checkout() {
               </p>
             )}
             <p className="checkout__legal">
-              Ao simular, você confirma que entende tratar-se de uma demonstração, sem cobrança ou envio real.
+              Ao finalizar, o WhatsApp da loja abre com o resumo do pedido para você enviar.
             </p>
           </div>
         </form>
@@ -494,8 +688,16 @@ export default function Checkout() {
               </div>
             )}
             <div>
-              <dt>Frete (demonstrativo)</dt>
-              <dd>{shipping === 0 ? <span className="totals__free">Grátis</span> : formatBRL(shipping)}</dd>
+              <dt>Frete</dt>
+              <dd>
+                {!delivery ? (
+                  <span className="totals__pending">Escolha o recebimento</span>
+                ) : shipping === 0 ? (
+                  <span className="totals__free">{delivery === 'retirada' ? 'Sem frete' : 'Grátis'}</span>
+                ) : (
+                  formatBRL(shipping)
+                )}
+              </dd>
             </div>
             <div className="totals__total">
               <dt>Total</dt>
@@ -503,7 +705,7 @@ export default function Checkout() {
             </div>
           </dl>
           <p className="summary__note">
-            <Lock size={13} aria-hidden /> Pagamento simulado. Nenhum dado de cartão é solicitado.
+            <MessageCircle size={13} aria-hidden /> Pagamento combinado pelo WhatsApp {SITE.social.whatsapp}.
           </p>
         </aside>
       </div>
@@ -521,7 +723,7 @@ export default function Checkout() {
               exit={{ opacity: 0 }}
             >
               <span className="processing__ring" aria-hidden />
-              <p>Gerando seu pedido demonstrativo…</p>
+              <p>Registrando seu pedido…</p>
             </motion.div>
           )}
         </AnimatePresence>,

@@ -218,7 +218,7 @@ function ClienteFormModal({
           />
           <Campo rotulo="UF" erro={erros.uf}>
             <select id="cli-uf" className="gst-select" value={form.uf} onChange={(e) => definir('uf', e.target.value)}>
-              <option value="">—</option>
+              <option value="">Selecione</option>
               {/* UF fora da lista (ex.: editada no TXT) continua visível */}
               {form.uf && !UFS.includes(form.uf) && <option value={form.uf}>{form.uf}</option>}
               {UFS.map((uf) => (
@@ -316,7 +316,7 @@ function PainelCliente({
           <div className="gst-kpis gst-kpis--4">
             <Kpi rotulo="Compras" valor={resumo.compras} detalhe={canceladas ? `${canceladas} cancelada(s)` : undefined} />
             <Kpi rotulo="Total gasto" valor={formatBRL(resumo.total)} />
-            <Kpi rotulo="Ticket médio" valor={resumo.compras ? formatBRL(resumo.ticket) : '—'} />
+            <Kpi rotulo="Ticket médio" valor={resumo.compras ? formatBRL(resumo.ticket) : '-'} />
             <Kpi rotulo="Última compra" valor={formatarDataBR(resumo.ultima)} />
           </div>
 
@@ -471,7 +471,7 @@ export default function ClientesPage() {
             <label className="gst-filter">
               <span className="gst-filter__label">Ordenar</span>
               <select className="gst-select" value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}>
-                <option value="nome">Nome (A–Z)</option>
+                <option value="nome">Nome (A a Z)</option>
                 <option value="gasto">Maior gasto</option>
                 <option value="recente">Compra mais recente</option>
                 <option value="cadastro">Cadastro mais recente</option>
@@ -493,7 +493,7 @@ export default function ClientesPage() {
               texto={
                 clientes.length
                   ? 'Tente outro termo de busca.'
-                  : 'Cadastre clientes aqui ou ao lançar uma venda — eles também são criados automaticamente pelos pedidos do site.'
+                  : 'Cadastre clientes aqui ou ao lançar uma venda. Os pedidos do site também criam clientes automaticamente.'
               }
               acoes={
                 clientes.length ? undefined : (
@@ -542,10 +542,10 @@ export default function ClientesPage() {
                               {c.telefone && <span className="gst-sub">{c.telefone}</span>}
                             </span>
                           ) : (
-                            <span className="gst-muted">—</span>
+                            <span className="gst-muted">-</span>
                           )}
                         </td>
-                        <td data-label="Cidade">{[c.cidade, c.uf].filter(Boolean).join(' / ') || '—'}</td>
+                        <td data-label="Cidade">{[c.cidade, c.uf].filter(Boolean).join(' / ') || '-'}</td>
                         <td data-label="Compras" className="gst-num">
                           {r.compras}
                         </td>

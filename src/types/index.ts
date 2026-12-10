@@ -82,13 +82,23 @@ export interface CartLine extends CartItem {
 
 export interface CheckoutData {
   name: string
+  /** Telefone/WhatsApp do cliente (obrigatório) */
   phone: string
   email: string
+  /** Campos de endereço: só preenchidos (e exigidos) na entrega */
   cep: string
   address: string
   number: string
+  /** Bairro. Pode faltar em pedidos salvos por versões antigas do site. */
+  district?: string
   complement: string
 }
+
+/** Forma de pagamento escolhida no checkout (combinada depois pelo WhatsApp da loja). */
+export type PaymentMethod = 'pix' | 'credito' | 'debito' | 'dinheiro'
+
+/** Recebimento: retirada na loja (sem frete) ou entrega em Imbituva. */
+export type DeliveryMethod = 'retirada' | 'entrega'
 
 export interface OrderLine {
   productId: string
@@ -111,4 +121,8 @@ export interface Order {
   savings: number
   shipping: number
   total: number
+  /** Ausente em pedidos salvos por versões antigas do site. */
+  payment?: PaymentMethod
+  /** Ausente em pedidos salvos por versões antigas do site. */
+  delivery?: DeliveryMethod
 }

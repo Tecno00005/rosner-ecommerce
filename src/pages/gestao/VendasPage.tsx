@@ -428,9 +428,9 @@ export default function VendasPage() {
               </p>
               <p>
                 {fonte.modo === 'crm'
-                  ? 'O estoque dos produtos do CRM volta para o cadastro. Itens avulsos (produtos demonstrativos) não movimentam estoque.'
+                  ? 'O estoque dos produtos do CRM volta para o cadastro. Itens avulsos (produtos de exemplo) não movimentam estoque.'
                   : fonte.modo === 'supabase'
-                    ? 'O estoque dos produtos cadastrados volta para o banco na nuvem. Itens avulsos (produtos demonstrativos) não movimentam estoque.'
+                    ? 'O estoque dos produtos cadastrados volta para o banco na nuvem. Itens avulsos (produtos de exemplo) não movimentam estoque.'
                     : 'O estoque baixado por esta venda volta para os produtos (dados de exemplo não baixaram estoque).'}
               </p>
               <p className="gst-muted">
@@ -519,7 +519,7 @@ function DetalheVenda({ venda: v }: { venda: Venda }) {
                     {i.categoria && ` · ${i.categoria}`}
                   </span>
                 </td>
-                <td>{[i.tamanho, i.cor].filter(Boolean).join(' · ') || '—'}</td>
+                <td>{[i.tamanho, i.cor].filter(Boolean).join(' · ') || '-'}</td>
                 <td className="gst-num">{inteiro.format(i.quantidade)}</td>
                 <td className="gst-num">{formatBRL(i.precoUnitario)}</td>
                 <td className="gst-num">{formatBRL(i.total)}</td>
@@ -550,7 +550,7 @@ function DetalheVenda({ venda: v }: { venda: Venda }) {
         </div>
       </dl>
       {v.status === 'cancelada' && (
-        <p className="gst-venda-aviso">Venda cancelada — não entra no faturamento nem nos rankings.</p>
+        <p className="gst-venda-aviso">Venda cancelada. Não entra no faturamento nem nos rankings.</p>
       )}
     </div>
   )

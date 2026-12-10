@@ -168,9 +168,9 @@ export default function BarList({
                   <th scope="row">{item.rotulo}</th>
                   <td className="gst-num">{formatarValor(item.valor)}</td>
                   {mostrarParticipacao && (
-                    <td className="gst-num">{total > 0 ? formatarPct(item.valor / total) : '—'}</td>
+                    <td className="gst-num">{total > 0 ? formatarPct(item.valor / total) : '-'}</td>
                   )}
-                  <td>{[item.detalhe, item.dica].filter(Boolean).join(' · ') || '—'}</td>
+                  <td>{[item.detalhe, item.dica].filter(Boolean).join(' · ') || '-'}</td>
                 </tr>
               ))}
             </tbody>

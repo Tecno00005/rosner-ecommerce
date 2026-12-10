@@ -684,8 +684,8 @@ export default function ProdutoFormPage() {
         titulo="Produto não encontrado"
         texto={
           fonte.modo === 'supabase'
-            ? 'Ele pode ter sido excluído ou pertencer a outra fonte de dados (banco na nuvem × demonstração).'
-            : 'Ele pode ter sido excluído ou pertencer a outra fonte de dados (CRM × demonstração).'
+            ? 'Ele pode ter sido excluído ou pertencer a outra fonte de dados (banco na nuvem ou modo local).'
+            : 'Ele pode ter sido excluído ou pertencer a outra fonte de dados (CRM ou modo local).'
         }
         acoes={
           <Botao variante="primario" to="/gestao/produtos" icone={<ArrowLeft size={16} aria-hidden />}>
@@ -724,13 +724,13 @@ export default function ProdutoFormPage() {
         <div className="gst-notice" role="note">
           <Lock size={16} aria-hidden />
           <div>
-            <strong>Produto demonstrativo da vitrine — somente leitura.</strong>
+            <strong>Produto de exemplo da vitrine. Somente leitura.</strong>
             <p>
               {fonte.modo === 'supabase'
-                ? 'No banco na nuvem, os produtos demonstrativos não fazem parte do cadastro e não podem ser editados aqui.'
-                : 'No modo CRM, os produtos demonstrativos não fazem parte do cadastro TXT e não podem ser editados aqui.'}{' '}
+                ? 'No banco na nuvem, os produtos de exemplo não fazem parte do cadastro e não podem ser editados aqui.'
+                : 'No modo CRM, os produtos de exemplo não fazem parte do cadastro TXT e não podem ser editados aqui.'}{' '}
               Para vender algo semelhante, cadastre um produto novo. Para escondê-los da loja, desligue “Exibir produtos
-              demonstrativos” em <Link to="/gestao/configuracoes">Configurações</Link>.
+              de exemplo” em <Link to="/gestao/configuracoes">Configurações</Link>.
             </p>
           </div>
         </div>

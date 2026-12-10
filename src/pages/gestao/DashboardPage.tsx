@@ -311,7 +311,7 @@ export default function DashboardPage() {
         </div>
         <div className="gst-dash-kpi">
           {comCategoria ? (
-            <Kpi rotulo="Desconto concedido" valor="—" detalhe="não se aplica ao filtrar por categoria" />
+            <Kpi rotulo="Desconto concedido" valor="-" detalhe="não se aplica ao filtrar por categoria" />
           ) : (
             <Kpi
               rotulo="Desconto concedido"
@@ -581,7 +581,7 @@ export default function DashboardPage() {
           titulo="Produtos ativos sem venda no período"
           subtitulo={
             a.semVenda.length
-              ? `${plural(a.semVenda.length, 'produto', 'produtos')} parados — candidatos a destaque, promoção ou revisão`
+              ? `${plural(a.semVenda.length, 'produto', 'produtos')} parados. Avalie destaque, promoção ou revisão.`
               : 'Todos os produtos ativos tiveram pelo menos uma venda.'
           }
         >

@@ -90,7 +90,7 @@ export default function SearchBox({ variant, autoFocus, onDone }: SearchBoxProps
           ref={inputRef}
           type="search"
           className="sbox__input"
-          placeholder={variant === 'overlay' ? 'Busque por produto ou marca…' : 'Pesquisar…'}
+          placeholder={variant === 'overlay' ? 'Busque por produto ou marca' : 'Pesquisar'}
           value={value}
           onChange={(e) => {
             setValue(e.target.value)

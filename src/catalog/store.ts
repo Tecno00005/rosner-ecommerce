@@ -1,18 +1,28 @@
 import { useSyncExternalStore } from 'react'
 import { CATEGORY_IDS } from '@/data/categories'
 import { PRODUCTS } from '@/data/products'
+import { lerConexao } from '@/gestao/data/conexao'
 import type { Product } from '@/types'
 
 /**
  * Catálogo da vitrine — store síncrono (useSyncExternalStore).
- * Valor inicial SÍNCRONO: cache do último catálogo carregado (se válido) senão os demonstrativos,
- * para que carrinho/favoritos reconheçam os ids já na hidratação. O loader troca a lista depois.
+ * Valor inicial SÍNCRONO, para que carrinho/favoritos reconheçam os ids já na hidratação:
+ * - loja real (modo 'supabase'): só o cache do último catálogo lido da nuvem, senão lista VAZIA.
+ *   Os produtos de exemplo (src/data/products.ts) nunca aparecem por padrão nem por falha;
+ *   só entram se vierem do loader (configuracoes.mostrar_demonstrativos = true).
+ * - desenvolvimento (modos 'local' e 'crm'): cache válido, senão os produtos de exemplo.
+ * O loader troca a lista depois.
  */
 
 /** 'supabase' = lido direto do banco na nuvem */
 export type FonteCatalogo = 'crm' | 'supabase' | 'publicado' | 'local' | 'demo'
 
-export const CHAVE_CACHE_CATALOGO = 'rosner:catalogo-cache:v1'
+/**
+ * v2: a v1 podia guardar os produtos de exemplo com fonte 'supabase' (a versão antiga caía neles
+ * quando a nuvem não tinha produtos ativos). Trocar a chave descarta esses caches de uma vez.
+ */
+export const CHAVE_CACHE_CATALOGO = 'rosner:catalogo-cache:v2'
+const CHAVE_CACHE_ANTIGA = 'rosner:catalogo-cache:v1'
 
 interface CacheCatalogo {
   versao: 1
@@ -62,6 +72,11 @@ export function produtoValido(v: unknown): v is Product {
 }
 
 function lerCache(): { produtos: Product[]; fonte: FonteCatalogo } | null {
+  try {
+    window.localStorage.removeItem(CHAVE_CACHE_ANTIGA)
+  } catch {
+    /* noop */
+  }
   try {
     const raw = window.localStorage.getItem(CHAVE_CACHE_CATALOGO)
     if (!raw) return null
@@ -116,12 +131,32 @@ export function salvarCacheCatalogo(produtos: Product[], fonte: FonteCatalogo): 
 
 /* ───────────── Estado ───────────── */
 
-const inicial = typeof window !== 'undefined' ? lerCache() : null
+function modoNuvem(): boolean {
+  try {
+    return lerConexao().modo === 'supabase'
+  } catch {
+    return false
+  }
+}
 
-let catalogo: Product[] = inicial?.produtos ?? PRODUCTS
-let fonteAtual: FonteCatalogo = inicial?.fonte ?? 'demo'
+function estadoInicial(): { produtos: Product[]; fonte: FonteCatalogo } {
+  if (typeof window === 'undefined') return { produtos: PRODUCTS, fonte: 'demo' }
+  const cache = lerCache()
+  if (modoNuvem()) {
+    // cache de outro modo (ex.: demonstração local) pode ter produtos de exemplo: ignora
+    return cache?.fonte === 'supabase' ? cache : { produtos: [], fonte: 'supabase' }
+  }
+  return cache ?? { produtos: PRODUCTS, fonte: 'demo' }
+}
+
+const inicial = estadoInicial()
+
+let catalogo: Product[] = inicial.produtos
+let fonteAtual: FonteCatalogo = inicial.fonte
 let versao = 0
 let pronto = false
+/** true quando a última leitura da fonte ativa falhou (lista atual = cache ou vazia, não confirmada). */
+let indisponivel = false
 let assinatura = JSON.stringify(catalogo)
 const ouvintes = new Set<() => void>()
 
@@ -146,14 +181,34 @@ export function getCatalogoPronto(): boolean {
   return pronto
 }
 
+/** true quando a última leitura da fonte ativa falhou: a lista atual não foi confirmada. */
+export function getCatalogoIndisponivel(): boolean {
+  return indisponivel
+}
+
+/**
+ * Troca a lista da vitrine. Lista vazia é aceita (loja real sem produtos ativos): quem decide se
+ * cai nos produtos de exemplo é o loader, e só nos modos de desenvolvimento.
+ */
 export function definirCatalogo(lista: Product[], meta: { fonte: FonteCatalogo }): void {
-  const proxima = lista.length ? lista : PRODUCTS
-  const novaAssinatura = JSON.stringify(proxima)
+  const novaAssinatura = JSON.stringify(lista)
   fonteAtual = meta.fonte
-  if (novaAssinatura === assinatura) return // mesmo conteúdo: não re-renderiza a vitrine
+  const mudouDisponibilidade = indisponivel
+  indisponivel = false
+  if (novaAssinatura === assinatura) {
+    if (mudouDisponibilidade) emitir()
+    return // mesmo conteúdo: não re-renderiza a vitrine
+  }
   assinatura = novaAssinatura
-  catalogo = proxima
+  catalogo = lista
   versao += 1
+  emitir()
+}
+
+/** Chamado pelo loader quando a fonte ativa não respondeu (a lista atual é mantida). */
+export function marcarCatalogoIndisponivel(): void {
+  if (indisponivel) return
+  indisponivel = true
   emitir()
 }
 
@@ -188,4 +243,9 @@ export function useVersaoCatalogo(): number {
 
 export function useCatalogoPronto(): boolean {
   return useSyncExternalStore(assinarCatalogo, getCatalogoPronto, getCatalogoPronto)
+}
+
+/** true quando a fonte ativa falhou na última leitura (para avisos de "tente novamente"). */
+export function useCatalogoIndisponivel(): boolean {
+  return useSyncExternalStore(assinarCatalogo, getCatalogoIndisponivel, getCatalogoIndisponivel)
 }

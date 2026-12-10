@@ -1,6 +1,10 @@
-/* ───────────── Hero — campanha All Black ───────────── */
+/* ───────────── Hero: foto da campanha em tela cheia ───────────── */
+/*
+ * A foto é paisagem (1672 × 941) com o modelo à direita e fundo escuro à esquerda.
+ * Ela cobre o Hero inteiro (object-fit: cover) e o texto fica sobre a área escura,
+ * com degradê para legibilidade. Celular: foto enquadrando o modelo, texto embaixo.
+ */
 .hero {
-  --hero-top: clamp(44px, 6vh, 80px);
   position: relative;
   display: flex;
   align-items: flex-end;
@@ -10,21 +14,6 @@
   background: var(--black);
 }
 
-.hero__glow {
-  position: absolute;
-  z-index: -5;
-  left: -24vw;
-  top: -18vw;
-  width: 72vw;
-  height: 72vw;
-  pointer-events: none;
-  background: radial-gradient(circle, rgba(198, 161, 91, 0.1), transparent 62%);
-}
-.hero__bgword {
-  display: none;
-}
-
-/* Mobile: foto em tela cheia atrás do texto */
 .hero__figure-wrap {
   position: absolute;
   inset: 0;
@@ -43,7 +32,7 @@
   content: '';
   position: absolute;
   inset: -8%;
-  background: var(--lqip) center top / cover no-repeat;
+  background: var(--lqip) 80% 20% / cover no-repeat;
   filter: blur(22px) saturate(1.05);
   transition: opacity 0.9s var(--ease);
 }
@@ -54,35 +43,41 @@
   position: absolute;
   inset: 0;
   display: block;
-  transform-origin: 50% 28%;
+  transform-origin: 80% 30%;
 }
 .hero__img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 0%;
+  /*
+   * celular: enquadra o modelo. O rosto dele fica em ~74% da largura da foto; como o
+   * object-position alinha o ponto X% da foto ao ponto X% da tela, ~80% o deixa centrado.
+   */
+  object-position: 80% 20%;
   opacity: 0;
   transition: opacity 0.9s var(--ease);
 }
 .hero__figure.is-loaded .hero__img {
   opacity: 1;
 }
-.hero__figure-shade {
+
+/* degradê de legibilidade: topo (header) + base escura onde fica o texto */
+.hero__shade {
   position: absolute;
   inset: 0;
+  z-index: -2;
+  pointer-events: none;
   background: linear-gradient(
     180deg,
     rgba(5, 5, 5, 0.5) 0%,
-    rgba(5, 5, 5, 0) 18%,
-    rgba(5, 5, 5, 0.25) 40%,
-    rgba(5, 5, 5, 0.86) 62%,
-    #050505 84%
+    rgba(5, 5, 5, 0) 14%,
+    rgba(5, 5, 5, 0) 30%,
+    rgba(5, 5, 5, 0.72) 46%,
+    rgba(5, 5, 5, 0.9) 66%,
+    #050505 100%
   );
 }
-.hero__hotspots,
-.hero__caption,
-.hero__frame,
-.hero__shade {
+.hero__hotspots {
   display: none;
 }
 
@@ -92,14 +87,11 @@
   flex-direction: column;
   align-items: flex-start;
   padding-top: calc(var(--header-h) + 40px);
-  padding-bottom: clamp(60px, 10vh, 110px);
-}
-.hero__eyebrow {
-  margin-bottom: 6px;
+  padding-bottom: clamp(48px, 8vh, 96px);
 }
 
 .hero__title {
-  margin: 20px 0 6px;
+  margin: 0 0 6px;
   font-family: var(--font-impact);
   font-weight: 800;
   font-size: clamp(3.3rem, 16vw, 6rem);
@@ -129,7 +121,7 @@
 }
 
 .hero__sub {
-  margin: 18px 0 30px;
+  margin: 16px 0 28px;
   font-family: var(--font-serif);
   font-size: clamp(1.35rem, 5vw, 2rem);
   font-weight: 500;
@@ -152,7 +144,7 @@
 .hero__facts {
   display: flex;
   gap: clamp(22px, 5vw, 56px);
-  margin-top: clamp(28px, 5vh, 56px);
+  margin-top: clamp(26px, 4.5vh, 56px);
   padding-top: 18px;
   border-top: 1px solid var(--line);
 }
@@ -191,104 +183,42 @@
   }
 }
 
-/* Desktop / tablet paisagem: foto inteira à direita, texto à esquerda */
-@media (min-width: 900px) {
+/*
+ * Desktop / tablet paisagem: foto de fundo ancorada à direita, texto à esquerda.
+ * Telas largas em retrato (ex.: 1024 × 1366) ficam no layout do celular.
+ */
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
   .hero {
     align-items: center;
   }
-  .hero__bgword {
-    display: block;
-    position: absolute;
-    z-index: -6;
-    left: 30%;
-    bottom: -0.14em;
-    font-family: var(--font-impact);
-    font-weight: 800;
-    font-size: clamp(9rem, 19vw, 22rem);
-    line-height: 0.8;
-    white-space: nowrap;
-    color: transparent;
-    -webkit-text-stroke: 1px rgba(244, 242, 238, 0.07);
-    user-select: none;
-    pointer-events: none;
-  }
   /*
-   * Geometria COMPARTILHADA: a foto e a camada de pontos "Look similar" ocupam exatamente a
-   * mesma caixa (as posições dos pontos são % da foto). A altura é limitada para a largura
-   * nunca passar de 52vw — em telas em retrato (ex.: 1024×1366) a foto não invade o texto.
+   * A posição do modelo depende só da altura da foto (cover ancorado à direita). Em telas
+   * mais "quadradas" (1024 × 768, 1280 × 960) a altura total o empurraria para cima do texto:
+   * a foto fica no máximo com proporção 16:10 (62,5vw de altura), presa à base do Hero.
    */
-  .hero__figure-wrap,
-  .hero__hotspots {
-    position: absolute;
-    inset: auto;
-    top: var(--hero-top);
-    right: max(var(--gutter), calc((100vw - var(--container-wide)) / 2));
-    height: min(calc(100% - var(--hero-top)), calc(52vw * 2000 / 1333));
-    aspect-ratio: 1333 / 2000;
-  }
   .hero__figure-wrap {
-    z-index: -3;
+    top: auto;
+    height: min(100%, 62.5vw);
   }
-  .hero__figure {
-    background: transparent;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%, #000 90%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, #000 8%, #000 74%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(90deg, transparent 0%, #000 30%, #000 90%, transparent 100%),
-      linear-gradient(180deg, transparent 0%, #000 8%, #000 74%, transparent 100%);
-    mask-composite: intersect;
+  .hero__img {
+    object-position: 100% 22%;
   }
-  .hero__figure-shade {
-    background: radial-gradient(120% 70% at 70% 30%, transparent 40%, rgba(5, 5, 5, 0.35) 100%);
+  .hero__figure::before {
+    background-position: 100% 22%;
+  }
+  .hero__picture {
+    transform-origin: 85% 30%;
   }
   .hero__shade {
-    display: block;
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    pointer-events: none;
-    background: linear-gradient(90deg, rgba(5, 5, 5, 0.85) 0%, rgba(5, 5, 5, 0.35) 34%, transparent 56%),
-      linear-gradient(0deg, #050505 0%, transparent 18%);
-  }
-  .hero__frame {
-    display: block;
-    position: absolute;
-    left: -26px;
-    top: 14%;
-    bottom: 22%;
-    width: 1px;
-    background: linear-gradient(180deg, transparent, var(--gold) 30%, var(--gold) 70%, transparent);
-    opacity: 0.55;
-  }
-  .hero__frame::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 7px;
-    height: 7px;
-    background: var(--gold-light);
-    transform: translate(-50%, -50%) rotate(45deg);
-  }
-  .hero__caption {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    position: absolute;
-    right: -30px;
-    top: 50%;
-    writing-mode: vertical-rl;
-    transform: translateY(-50%) rotate(180deg);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.42em;
-    text-transform: uppercase;
-    color: rgba(228, 201, 138, 0.75);
-  }
-  .hero__caption-line {
-    width: 1px;
-    height: 46px;
-    background: var(--line-strong);
+    background: linear-gradient(
+        90deg,
+        rgba(5, 5, 5, 0.9) 0%,
+        rgba(5, 5, 5, 0.66) 28%,
+        rgba(5, 5, 5, 0.18) 50%,
+        rgba(5, 5, 5, 0) 64%
+      ),
+      linear-gradient(180deg, rgba(5, 5, 5, 0.5) 0%, rgba(5, 5, 5, 0) 16%),
+      linear-gradient(0deg, #050505 0%, rgba(5, 5, 5, 0) 22%);
   }
   .hero__content {
     padding-top: calc(var(--header-h) + clamp(12px, 3vh, 40px));
@@ -301,10 +231,10 @@
     pointer-events: auto;
   }
   .hero__title {
-    font-size: clamp(4.6rem, min(9.6vw, 15.5vh), 10rem);
+    font-size: clamp(4.2rem, min(7.4vw, 14vh), 9rem);
   }
   .hero__sub {
-    font-size: clamp(1.5rem, 2.2vw, 2.2rem);
+    font-size: clamp(1.4rem, 2vw, 2.1rem);
   }
   .hero__cta {
     width: auto;
@@ -313,15 +243,26 @@
     flex: 0 0 auto;
   }
   .hero__facts {
+    gap: clamp(22px, 3.6vw, 56px);
     margin-top: clamp(22px, 4.5vh, 56px);
     padding-top: clamp(14px, 2.4vh, 22px);
   }
 }
 
-@media (min-width: 900px) and (hover: hover) {
-  /* posição/tamanho vêm da regra compartilhada com .hero__figure-wrap (acima) */
+/* topo da foto some no fundo quando ela não ocupa a altura toda */
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) and (max-aspect-ratio: 8/5) {
+  .hero__figure {
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 8%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 8%);
+  }
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) and (hover: hover) {
+  /* os pontos "Look similar" usam % da área do Hero (a mesma caixa da foto) */
   .hero__hotspots {
     display: block;
+    position: absolute;
+    inset: 0;
     z-index: 2;
     pointer-events: none;
     will-change: transform;
@@ -607,7 +548,8 @@
   display: flex;
   width: max-content;
   height: 100%;
-  animation: ticker-scroll var(--ticker-duration, 60s) linear infinite;
+  /* --ticker-easing = steps(N): degraus de 1 pixel físico (calculado no NewsTicker) */
+  animation: ticker-scroll var(--ticker-duration, 60s) var(--ticker-easing, linear) infinite;
   will-change: transform;
   backface-visibility: hidden;
 }
@@ -619,6 +561,8 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
+  /* folga (< 1px físico) para a largura do grupo fechar em pixel inteiro da tela */
+  padding-inline-end: var(--ticker-pad, 0px);
 }
 .ticker__item {
   display: flex;
@@ -647,20 +591,31 @@
   letter-spacing: 0.24em;
   margin-right: -0.24em;
 }
-/* Logo em uma cor só: o SVG vira máscara e a cor vem do background (combina com o tema). */
+/*
+ * Logo em uma cor só: SVG inline (<use> de um <symbol>) pintado com currentColor.
+ * Vetor desenhado direto na resolução da tela; nada de mask-image, que virava bitmap
+ * reamostrado e borrava os logos pequenos dentro da trilha animada.
+ */
+.ticker__sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
 .ticker__logo {
   --logo-base: clamp(15px, 1.55vw, 21px);
   display: block;
   flex: none;
   height: calc(var(--logo-base) * var(--logo-h, 1));
   width: calc(var(--logo-base) * var(--logo-h, 1) * var(--logo-ar, 1));
-  background-color: rgba(244, 242, 238, 0.82);
-  -webkit-mask: var(--logo) center / contain no-repeat;
-  mask: var(--logo) center / contain no-repeat;
-  transition: background-color var(--t-med), filter var(--t-med);
+  color: rgba(244, 242, 238, 0.82);
+  fill: currentColor;
+  shape-rendering: geometricPrecision;
+  transition: color var(--t-med), filter var(--t-med);
 }
 .ticker__logo:hover {
-  background-color: var(--gold-light);
+  color: var(--gold-light);
   filter: drop-shadow(0 0 12px rgba(198, 161, 91, 0.45));
 }
 .ticker__sep {

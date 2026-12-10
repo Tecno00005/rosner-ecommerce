@@ -24,7 +24,7 @@ export default function Logo({ variant = 'header', asLink = true, className, pri
         src={asset('brand/rosner-logo.png')}
         width={317}
         height={159}
-        alt="ROSNER — Moda Masculina"
+        alt="ROSNER Moda Masculina"
         decoding="async"
         loading={priority ? 'eager' : 'lazy'}
         draggable={false}
@@ -34,7 +34,7 @@ export default function Logo({ variant = 'header', asLink = true, className, pri
 
   if (!asLink) return mark
   return (
-    <Link to="/" className="logo-link" aria-label="ROSNER Moda Masculina — ir para a página inicial">
+    <Link to="/" className="logo-link" aria-label="ROSNER Moda Masculina: ir para a página inicial">
       {mark}
     </Link>
   )

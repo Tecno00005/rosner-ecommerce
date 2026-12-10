@@ -179,9 +179,9 @@ export function dentroDoPeriodo(data: string, p: Periodo): boolean {
   return d >= p.de && d <= p.ate
 }
 
-/** "01/11/2026 – 30/11/2026" (ou só a data, se de = até). */
+/** "01/11/2026 a 30/11/2026" (ou só a data, se de = até). */
 export function rotuloPeriodo(p: Periodo): string {
-  return p.de === p.ate ? dma(p.de) : `${dma(p.de)} – ${dma(p.ate)}`
+  return p.de === p.ate ? dma(p.de) : `${dma(p.de)} a ${dma(p.ate)}`
 }
 
 /* ═════════════════════════════ Filtros ═════════════════════════════ */

@@ -1,9 +1,11 @@
 import { motion } from 'framer-motion'
-import { Copy, Info, MapPin, Package, Truck } from 'lucide-react'
+import { Copy, CreditCard, MapPin, MessageCircle, Package, Store, Truck } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { SITE } from '@/config/site'
 import { useToast } from '@/context/ToastContext'
 import type { Order } from '@/types'
 import { formatBRL, formatDateTime } from '@/utils/format'
+import { DELIVERY_LABELS, PAYMENT_LABELS, PICKUP_ADDRESS, whatsappOrderUrl } from '@/utils/whatsapp'
 import Button from '@/components/ui/Button'
 import { EASE_OUT } from '@/components/ui/Reveal'
 import SmartImage from '@/components/ui/SmartImage'
@@ -13,6 +15,10 @@ export default function OrderConfirmation({ order }: { order: Order }) {
   const firstName = order.customer.name.split(' ')[0]
   const c = order.customer
   const itemCount = order.lines.reduce((n, l) => n + l.quantity, 0)
+  const pickup = order.delivery === 'retirada'
+  const whatsappUrl = whatsappOrderUrl(order)
+  const district = c.district?.trim()
+  const street = [c.address, c.number].map((t) => (t ?? '').trim()).filter(Boolean).join(', ')
 
   const copy = async () => {
     try {
@@ -69,7 +75,7 @@ export default function OrderConfirmation({ order }: { order: Order }) {
           transition={{ delay: 0.5, duration: 0.7 }}
         >
           <span className="eyebrow__line" aria-hidden />
-          Pedido simulado com sucesso
+          Pedido registrado
         </motion.span>
         <motion.h1
           className="confirm__title"
@@ -85,9 +91,29 @@ export default function OrderConfirmation({ order }: { order: Order }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.8, duration: 0.8, ease: EASE_OUT }}
         >
-          Seu pedido demonstrativo foi registrado. Esta é uma experiência de apresentação:{' '}
-          <strong>nenhuma cobrança foi realizada e nenhum produto será enviado.</strong>
+          Envie o pedido pelo WhatsApp da loja para concluir. Por lá combinamos o pagamento e{' '}
+          {pickup ? 'a retirada' : 'a entrega'}.
         </motion.p>
+        <motion.div
+          className="confirm__whatsapp"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.9, duration: 0.8, ease: EASE_OUT }}
+        >
+          <a href={whatsappUrl} className="btn btn--gold btn--lg confirm__wa-btn"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span className="btn__icon">
+              <MessageCircle size={20} aria-hidden />
+            </span>
+            <span className="btn__label">Enviar pedido pelo WhatsApp</span>
+          </a>
+          <small>
+            Se o WhatsApp não abriu sozinho, toque no botão. Número da loja:{' '}
+            <span className="confirm__wa-num">{SITE.social.whatsapp}</span>
+          </small>
+        </motion.div>
       </div>
 
       <motion.div
@@ -97,7 +123,7 @@ export default function OrderConfirmation({ order }: { order: Order }) {
         transition={{ delay: 0.95, duration: 0.8, ease: EASE_OUT }}
       >
         <div className="confirm__number">
-          <span className="confirm__label">Número do pedido (fictício)</span>
+          <span className="confirm__label">Número do pedido</span>
           <div className="confirm__id">
             <strong>{order.id}</strong>
             <button type="button" onClick={copy} aria-label="Copiar número do pedido">
@@ -107,21 +133,21 @@ export default function OrderConfirmation({ order }: { order: Order }) {
           <span className="confirm__date">{formatDateTime(order.createdAt)}</span>
         </div>
 
-        <ol className="timeline" aria-label="Acompanhamento ilustrativo">
+        <ol className="timeline" aria-label="Próximos passos">
           <li className="is-done">
             <span className="timeline__dot" />
-            <b>Pedido recebido</b>
+            <b>Pedido registrado</b>
             <small>Agora</small>
           </li>
           <li>
             <span className="timeline__dot" />
-            <b>Em separação</b>
-            <small>Ilustrativo</small>
+            <b>Pagamento</b>
+            <small>Pelo WhatsApp</small>
           </li>
           <li>
             <span className="timeline__dot" />
-            <b>A caminho</b>
-            <small>Ilustrativo</small>
+            <b>{pickup ? 'Retirada' : 'Entrega'}</b>
+            <small>{pickup ? 'Na loja' : 'Em Imbituva'}</small>
           </li>
         </ol>
       </motion.div>
@@ -166,11 +192,17 @@ export default function OrderConfirmation({ order }: { order: Order }) {
               </div>
             )}
             <div>
-              <dt>Frete (demonstrativo)</dt>
-              <dd>{order.shipping === 0 ? <span className="totals__free">Grátis</span> : formatBRL(order.shipping)}</dd>
+              <dt>Frete</dt>
+              <dd>
+                {order.shipping === 0 ? (
+                  <span className="totals__free">{pickup ? 'Sem frete' : 'Grátis'}</span>
+                ) : (
+                  formatBRL(order.shipping)
+                )}
+              </dd>
             </div>
             <div className="totals__total">
-              <dt>Total simulado</dt>
+              <dt>Total</dt>
               <dd>{formatBRL(order.total)}</dd>
             </div>
           </dl>
@@ -181,40 +213,43 @@ export default function OrderConfirmation({ order }: { order: Order }) {
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1.2, duration: 0.8, ease: EASE_OUT }}
-          aria-label="Dados da entrega"
+          aria-label="Recebimento e pagamento"
         >
           <h2 className="confirm__card-title">
-            <MapPin size={18} aria-hidden /> Entrega (simulada)
+            {pickup ? <Store size={18} aria-hidden /> : <MapPin size={18} aria-hidden />}{' '}
+            {order.delivery ? DELIVERY_LABELS[order.delivery] : 'Recebimento'}
           </h2>
           <address className="confirm__address">
             <strong>{c.name}</strong>
-            <span>
-              {c.address}, {c.number}
-              {c.complement ? ` — ${c.complement}` : ''}
-            </span>
-            <span>CEP {c.cep}</span>
+            {pickup ? (
+              <>
+                <span>{PICKUP_ADDRESS}</span>
+                {SITE.contact.hours.map((h) => (
+                  <span key={h}>{h}</span>
+                ))}
+              </>
+            ) : (
+              <>
+                {street && <span>{street}</span>}
+                {(district || c.complement) && <span>{[district, c.complement].filter(Boolean).join(', ')}</span>}
+                {c.cep && <span>CEP {c.cep}</span>}
+              </>
+            )}
             <span>{c.phone}</span>
             <span>{c.email}</span>
           </address>
-          <p className="confirm__ship-note">
-            <Truck size={16} aria-hidden /> Nenhuma remessa será gerada.
-          </p>
+          {order.payment && (
+            <p className="confirm__ship-note">
+              <CreditCard size={16} aria-hidden /> Forma de pagamento: {PAYMENT_LABELS[order.payment]}
+            </p>
+          )}
+          {!pickup && order.delivery && (
+            <p className="confirm__ship-note confirm__ship-note--tight">
+              <Truck size={16} aria-hidden /> Prazo e horário da entrega combinados pelo WhatsApp.
+            </p>
+          )}
         </motion.section>
       </div>
-
-      <motion.div
-        className="demo-banner demo-banner--lg"
-        role="note"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 1.35, duration: 0.8, ease: EASE_OUT }}
-      >
-        <Info size={20} aria-hidden />
-        <p>
-          <strong>Isto é uma demonstração.</strong> Os dados informados ficaram apenas neste navegador, não
-          foram enviados a nenhum servidor e não geraram cobrança, nota fiscal ou entrega.
-        </p>
-      </motion.div>
 
       <motion.div
         className="confirm__actions"
@@ -223,7 +258,7 @@ export default function OrderConfirmation({ order }: { order: Order }) {
         transition={{ delay: 1.5, duration: 0.8 }}
       >
         <Button to="/loja" variant="gold" size="lg" arrow>
-          CONTINUAR EXPLORANDO
+          CONTINUAR COMPRANDO
         </Button>
         <Button to="/" variant="outline" size="lg">
           VOLTAR AO INÍCIO

@@ -16,13 +16,13 @@ const ITEMS = [
   },
   {
     icon: RefreshCw,
-    title: 'Troca facilitada',
-    text: 'Primeira troca em até 30 dias.',
+    title: 'Troca em até 7 dias',
+    text: 'Peça sem marcas de uso ou avarias.',
   },
   {
     icon: ShieldCheck,
     title: 'Compra segura',
-    text: 'Seus dados protegidos de ponta a ponta.',
+    text: 'Pagamento combinado direto com a loja.',
   },
 ]
 
@@ -43,7 +43,6 @@ export default function Benefits() {
             </div>
           ))}
         </Reveal>
-        <p className="benefits__note">Condições ilustrativas — loja demonstrativa.</p>
       </div>
     </section>
   )

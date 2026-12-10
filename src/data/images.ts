@@ -3,6 +3,8 @@
  * e conferidas visualmente. Se alguma falhar em runtime, o componente SmartImage
  * exibe um fallback elegante com o monograma ROSNER.
  */
+import { asset } from '@/utils/asset'
+
 const BASE = 'https://images.unsplash.com/photo-'
 const photo = (id: string) => `${BASE}${id}`
 
@@ -15,10 +17,11 @@ export function sized(url: string, width: number, quality = 78): string {
 export const IMG = {
   // Editorial
 
-  // Capas de categoria (direção all black — auditadas sem marcas de terceiros)
+  // Capas de categoria. Bonés e Óculos: fotos enviadas pela ROSNER (public/categorias/,
+  // WebP 864 × 1152; há também a versão de 480px). As demais ainda são do Unsplash.
   coverRoupas: photo('1570570133995-a37b2df86f91'),
-  coverBones: photo('1613724036933-9162fd6a836d'),
-  coverOculos: photo('1756468859840-6bc2dceebe3e'),
+  coverBones: asset('categorias/bones-864.webp'),
+  coverOculos: asset('categorias/oculos-864.webp'),
   coverRelogios: photo('1587836374828-4dbafa94cf0e'),
   coverPerfumes: photo('1672848812581-f6e71ffa6839'),
   coverAcessorios: photo('1721807550979-6e662d370e92'),

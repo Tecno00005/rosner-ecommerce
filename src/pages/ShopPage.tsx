@@ -93,7 +93,7 @@ export default function ShopPage() {
   if (filters.min !== null || filters.max !== null) {
     const label =
       filters.min !== null && filters.max !== null
-        ? `${brl0(filters.min)} – ${brl0(filters.max)}`
+        ? `${brl0(filters.min)} a ${brl0(filters.max)}`
         : filters.min !== null
           ? `Acima de ${brl0(filters.min)}`
           : `Até ${brl0(filters.max as number)}`
@@ -131,7 +131,7 @@ export default function ShopPage() {
           <p className="shop__lead">
             {single
               ? single.description
-              : 'Streetwear, óculos, relógios, perfumes e acessórios das marcas mais desejadas do mundo.'}
+              : 'Roupas, bonés, óculos, relógios, perfumes e acessórios de marca.'}
           </p>
         </div>
       </header>
@@ -197,7 +197,7 @@ export default function ShopPage() {
                 </span>
                 <h2 className="empty-state__title">Nenhuma peça encontrada</h2>
                 <p className="empty-state__text">
-                  Ajuste os filtros ou tente outra busca — a coleção é cheia de surpresas.
+                  Tire algum filtro ou busque por outro nome ou marca.
                 </p>
                 <Button variant="gold" onClick={clear}>
                   LIMPAR FILTROS

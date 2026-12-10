@@ -22,13 +22,13 @@ export default function FavoritesPage() {
         <div className="container-wide">
           <span className="eyebrow">
             <span className="eyebrow__line" aria-hidden />
-            Sua seleção pessoal
+            Sua lista
           </span>
           <h1 className="shop__title">Favoritos</h1>
           <p className="shop__lead">
             {products.length > 0
               ? `${products.length} ${products.length === 1 ? 'peça salva' : 'peças salvas'} neste navegador.`
-              : 'Salve as peças que você mais desejou para comparar com calma.'}
+              : 'Salve peças para ver depois.'}
           </p>
         </div>
       </header>
@@ -43,10 +43,10 @@ export default function FavoritesPage() {
               </span>
               <h2 className="empty-state__title">Nenhum favorito ainda</h2>
               <p className="empty-state__text">
-                Toque no coração de qualquer produto para guardá-lo aqui.
+                Toque no coração de um produto para salvar aqui.
               </p>
               <Button to="/loja" variant="gold" size="lg" arrow>
-                EXPLORAR COLEÇÃO
+                VER A COLEÇÃO
               </Button>
             </div>
           }

@@ -32,6 +32,17 @@ function comTimeout<T>(promessa: Promise<T>, ms: number): Promise<T> {
   })
 }
 
+/** Recebimento do pedido; pedidos sem a informação (versões antigas) contam como entrega. */
+function recebimentoDoPedido(order: Order): 'retirada' | 'entrega' {
+  return order.delivery === 'retirada' ? 'retirada' : 'entrega'
+}
+
+/** Mesma observação gravada pelo banco na nuvem (interno.registrar_venda, ramo da vitrine). */
+function observacaoDoPedido(order: Order): string {
+  const recebimento = recebimentoDoPedido(order) === 'retirada' ? 'Retirada na loja' : 'Entrega em Imbituva'
+  return `Pedido ${order.id} feito na loja virtual. Recebimento: ${recebimento}.`
+}
+
 /** Nome de exibição da categoria do produto no catálogo atual ("Óculos"), ou ''. */
 function categoriaDoProduto(catalogo: Map<string, Product>, productId: string): string {
   const produto = catalogo.get(productId)
@@ -50,8 +61,12 @@ function categoriaDoProduto(catalogo: Map<string, Product>, productId: string): 
  */
 export async function registrarPedidoNaNuvem(order: Order): Promise<{ repetido: boolean }> {
   const catalogo = new Map(getCatalogo().map((p) => [p.id, p]))
-  const pedido: PedidoSiteSupabase = {
+  // pagamento/entrega: campos novos (migração 20261210000000_pedido_whatsapp.sql). O banco valida
+  // os dois e recalcula o frete (retirada = 0); um banco sem a migração simplesmente os ignora.
+  const pedido: PedidoSiteSupabase & { pagamento: string; entrega: 'retirada' | 'entrega' } = {
     pedidoSite: order.id,
+    pagamento: order.payment ?? 'outro',
+    entrega: recebimentoDoPedido(order),
     cliente: {
       nome: String(order.customer.name ?? '').trim(),
       email: String(order.customer.email ?? '').trim(),
@@ -113,11 +128,12 @@ export async function registrarVendaDoSite(order: Order): Promise<void> {
         observacao: '',
       },
       canal: 'site',
-      // o checkout é demonstrativo e não coleta pagamento
-      pagamento: 'outro',
+      // forma escolhida no checkout (o pagamento em si é combinado pelo WhatsApp da loja)
+      pagamento: order.payment ?? 'outro',
       desconto: 0,
-      frete: order.shipping,
-      observacao: `Pedido ${order.id} feito na loja virtual.`,
+      // retirada na loja não tem frete
+      frete: recebimentoDoPedido(order) === 'retirada' ? 0 : order.shipping,
+      observacao: observacaoDoPedido(order),
       pedidoSite: order.id,
       itens: order.lines.map((line) => {
         const produto = catalogo.get(line.productId)

@@ -45,8 +45,8 @@ const fmt = (n: number): string =>
 
 const BANDS: Array<{ label: string; min: number | null; max: number | null }> = [
   { label: 'Até R$ 300', min: null, max: 300 },
-  { label: 'R$ 300 – 1.000', min: 300, max: 1000 },
-  { label: 'R$ 1.000 – 5.000', min: 1000, max: 5000 },
+  { label: 'R$ 300 a 1.000', min: 300, max: 1000 },
+  { label: 'R$ 1.000 a 5.000', min: 1000, max: 5000 },
   { label: 'Acima de R$ 5.000', min: 5000, max: null },
 ]
 

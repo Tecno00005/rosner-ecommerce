@@ -3,7 +3,6 @@ import {
   Check,
   ChevronDown,
   Heart,
-  Info,
   RefreshCw,
   ShieldCheck,
   ShoppingBag,
@@ -91,8 +90,6 @@ export default function ProductDetails({ product }: { product: Product }) {
   const stockPct = Math.min(100, Math.round((stock / 40) * 100))
   const maxQty = Math.max(1, Math.min(stock, 10))
   const soldOut = stock <= 0
-  // Produtos demonstrativos (rsn-*) têm estoque fictício; os cadastrados no CRM, estoque real.
-  const stockNote = product.id.startsWith('rsn-') ? ' (estoque fictício)' : ''
 
   const onMove = (e: MouseEvent<HTMLDivElement>) => {
     const el = mainRef.current
@@ -182,7 +179,7 @@ export default function ProductDetails({ product }: { product: Product }) {
             >
               <SmartImage
                 src={gallery[active] ?? product.image}
-                alt={`${product.name} — foto ${active + 1}`}
+                alt={`${product.name}, foto ${active + 1}`}
                 maxWidth={1400}
                 sizes="(max-width: 900px) 100vw, 50vw"
                 priority
@@ -201,20 +198,19 @@ export default function ProductDetails({ product }: { product: Product }) {
           </Link>
           <h1 className="pdp__title">{product.name}</h1>
 
-          {/* Produtos cadastrados no CRM não têm avaliações: nada de nota inventada */}
-          {product.reviews > 0 && (
+          {/* Só avaliações reais: produtos de exemplo (rsn-*) não exibem nota nem contagem */}
+          {product.reviews > 0 && !product.id.startsWith('rsn-') && (
             <div className="pdp__rating">
               <Stars value={product.rating} />
               <span>
-                {product.rating.toFixed(1)} · {product.reviews} avaliações{' '}
-                <em>(demonstrativas)</em>
+                {product.rating.toFixed(1)} · {product.reviews} avaliações
               </span>
             </div>
           )}
 
           <PriceTag product={product} size="lg" showInstallments className="pdp__price" />
           <p className="pdp__pix">
-            {formatBRL(currentPrice(product) * 0.95)} <span>à vista no Pix · 5% off (demonstrativo)</span>
+            {formatBRL(currentPrice(product) * 0.95)} <span>no Pix à vista, com 5% de desconto</span>
           </p>
 
           <p className="pdp__desc">{product.description}</p>
@@ -235,7 +231,7 @@ export default function ProductDetails({ product }: { product: Product }) {
                     role="radio"
                     aria-checked={color === c.name}
                     aria-label={esgotada ? `${c.name} (esgotada)` : c.name}
-                    title={esgotada ? `${c.name} — esgotada` : c.name}
+                    title={esgotada ? `${c.name} (esgotada)` : c.name}
                     className={cx('swatch', color === c.name && 'is-active', esgotada && 'is-out')}
                     onClick={() => pickColor(c.name)}
                   >
@@ -315,11 +311,11 @@ export default function ProductDetails({ product }: { product: Product }) {
               <span className={cx('pdp__stock-dot', stock <= 5 && 'is-low')} aria-hidden />
               {soldOut
                 ? hasGrade && product.stock > 0
-                  ? 'Esgotado nesta cor/tamanho — veja as outras opções'
+                  ? 'Esgotado nesta cor e tamanho. Veja as outras opções'
                   : 'Esgotado no momento'
                 : stock <= 5
-                  ? `Últimas ${stock} unidades${hasGrade ? (size ? ' neste tamanho' : ' nesta cor') : ''}${stockNote}`
-                  : `Disponível · ${stock} unidades${hasGrade ? (size ? ' neste tamanho' : ' nesta cor') : ''}${stockNote}`}
+                  ? `${stock === 1 ? 'Última unidade' : `Últimas ${stock} unidades`}${hasGrade ? (size ? ' neste tamanho' : ' nesta cor') : ''}`
+                  : `Disponível · ${stock} unidades${hasGrade ? (size ? ' neste tamanho' : ' nesta cor') : ''}`}
             </div>
             <div className="pdp__stock-bar" aria-hidden>
               <span style={{ width: `${Math.max(8, stockPct)}%` }} />
@@ -331,19 +327,19 @@ export default function ProductDetails({ product }: { product: Product }) {
               <Truck size={18} strokeWidth={1.5} aria-hidden />
               <span>
                 Frete grátis acima de {formatBRL(SITE.freeShippingThreshold)}
-                <small>regra demonstrativa</small>
+                <small>abaixo disso, calculado na finalização</small>
               </span>
             </li>
             <li>
               <RefreshCw size={18} strokeWidth={1.5} aria-hidden />
               <span>
-                Troca em até 30 dias<small>condição ilustrativa</small>
+                Troca em até 7 dias<small>sem marcas de uso ou avarias</small>
               </span>
             </li>
             <li>
               <ShieldCheck size={18} strokeWidth={1.5} aria-hidden />
               <span>
-                Compra segura<small>nenhum dado é enviado</small>
+                Compra segura<small>atendimento direto com a loja</small>
               </span>
             </li>
           </ul>
@@ -385,14 +381,6 @@ export default function ProductDetails({ product }: { product: Product }) {
                   <dd>{formatDate(product.releasedAt)}</dd>
                 </div>
               </dl>
-            </details>
-            <details>
-              <summary>
-                Sobre esta demonstração <ChevronDown size={16} aria-hidden />
-              </summary>
-              <p className="pdp__demo">
-                <Info size={15} aria-hidden /> {SITE.demoNotice}
-              </p>
             </details>
           </div>
         </div>

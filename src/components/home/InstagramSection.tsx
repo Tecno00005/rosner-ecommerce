@@ -1,5 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
-import { HERO } from '@/config/campaign'
+import { POSTER } from '@/config/campaign'
 import { SITE } from '@/config/site'
 import { IMG } from '@/data/images'
 import { asset } from '@/utils/asset'
@@ -9,7 +9,7 @@ import { InstagramIcon } from '@/components/ui/SocialIcons'
 
 /**
  * Presença da ROSNER no Instagram. Não há integração com a API: as fotos são do próprio
- * catálogo/campanha e todos os links abrem o perfil oficial em nova aba.
+ * catálogo e da marca, e todos os links abrem o perfil oficial em nova aba.
  */
 const TILES = [
   { src: IMG.goldChainEditorial, alt: 'Corrente dourada sobre look preto', pos: '50% 40%' },
@@ -27,7 +27,7 @@ const TILES = [
  * de 1592px o container trava em 1480px → foto ≈ 194px, destaque ≈ 399px.
  */
 const TILE_SIZES = '(max-width: 999px) 31vw, (max-width: 1591px) 12vw, 200px'
-const HERO_TILE_SIZES = '(max-width: 999px) 62vw, (max-width: 1591px) 25vw, 400px'
+const POSTER_TILE_SIZES = '(max-width: 999px) 62vw, (max-width: 1591px) 25vw, 400px'
 
 const linkProps = {
   href: SITE.social.instagramUrl,
@@ -47,7 +47,7 @@ export default function InstagramSection() {
           <h2 className="display-title" id="insta-title">
             Follow the <em>Rosner.</em>
           </h2>
-          <p className="insta__sub">Entre no nosso universo. Descubra as novidades e acompanhe nosso estilo.</p>
+          <p className="insta__sub">Looks montados com as peças da loja e as novidades assim que chegam.</p>
 
           <a {...linkProps} className="insta__profile" aria-label={`Perfil ${SITE.social.instagram} no Instagram (abre em nova aba)`}>
             <img className="insta__avatar" src={asset('brand/rosner-badge-256.webp')} width={256} height={256} alt="" loading="lazy" />
@@ -67,18 +67,17 @@ export default function InstagramSection() {
         </Reveal>
 
         <Reveal className="insta__mosaic" delay={0.1}>
-          <a {...linkProps} className="insta__tile insta__tile--hero" aria-label="Campanha All Black no Instagram (abre em nova aba)">
+          <a {...linkProps} className="insta__tile insta__tile--hero" aria-label="Pôster ROSNER MOTION no Instagram (abre em nova aba)">
             <picture className="insta__campaign">
-              <source type="image/avif" srcSet={HERO.avif} sizes={HERO_TILE_SIZES} />
-              <source type="image/webp" srcSet={HERO.webp} sizes={HERO_TILE_SIZES} />
-              <img src={HERO.fallback} width={HERO.width} height={HERO.height} alt="Campanha All Black ROSNER" loading="lazy" decoding="async" />
+              <source type="image/webp" srcSet={POSTER.webp} sizes={POSTER_TILE_SIZES} />
+              <img src={POSTER.fallback} width={POSTER.width} height={POSTER.height} alt={POSTER.alt} loading="lazy" decoding="async" />
             </picture>
             <span className="insta__hover" aria-hidden>
               <InstagramIcon size={28} />
             </span>
           </a>
           {TILES.map((t) => (
-            <a key={t.alt} {...linkProps} className="insta__tile" aria-label={`${t.alt} — ver no Instagram (abre em nova aba)`}>
+            <a key={t.alt} {...linkProps} className="insta__tile" aria-label={`${t.alt}: ver no Instagram (abre em nova aba)`}>
               <SmartImage
                 src={t.src}
                 alt={t.alt}

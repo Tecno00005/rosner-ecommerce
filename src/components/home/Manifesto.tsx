@@ -1,4 +1,4 @@
-import { HERO } from '@/config/campaign'
+import { MANIFESTO_PHOTO } from '@/config/campaign'
 import { SITE } from '@/config/site'
 import Button from '@/components/ui/Button'
 import Reveal from '@/components/ui/Reveal'
@@ -10,20 +10,20 @@ import Reveal from '@/components/ui/Reveal'
  */
 const PHOTO_SIZES = '(max-width: 899px) 92vw, (max-width: 1591px) 39vw, 620px'
 
-/** Faixa editorial: detalhe da campanha (correntes, metais, moletom) + manifesto da marca. */
+/** Faixa editorial: detalhe da foto da marca (correntes, metais, moletom) + manifesto da ROSNER. */
 export default function Manifesto() {
   return (
     <section className="manifesto" aria-label="Manifesto ROSNER">
       <div className="container-wide manifesto__grid">
         <Reveal className="manifesto__visual" x={-30} y={0}>
           <picture className="manifesto__photo">
-            <source type="image/avif" srcSet={HERO.avif} sizes={PHOTO_SIZES} />
-            <source type="image/webp" srcSet={HERO.webp} sizes={PHOTO_SIZES} />
+            <source type="image/avif" srcSet={MANIFESTO_PHOTO.avif} sizes={PHOTO_SIZES} />
+            <source type="image/webp" srcSet={MANIFESTO_PHOTO.webp} sizes={PHOTO_SIZES} />
             <img
-              src={HERO.fallback}
-              width={HERO.width}
-              height={HERO.height}
-              alt="Detalhe da campanha ROSNER: correntes douradas e moletom preto"
+              src={MANIFESTO_PHOTO.fallback}
+              width={MANIFESTO_PHOTO.width}
+              height={MANIFESTO_PHOTO.height}
+              alt="Modelo ROSNER com moletom preto e correntes douradas"
               loading="lazy"
               decoding="async"
             />
@@ -32,7 +32,7 @@ export default function Manifesto() {
           <span className="manifesto__corner manifesto__corner--br" aria-hidden />
           <span className="manifesto__stamp" aria-hidden>
             <b>{SITE.year}</b>
-            <i>All Black</i>
+            <i>ROSNER</i>
           </span>
         </Reveal>
 
@@ -42,15 +42,15 @@ export default function Manifesto() {
             Manifesto
           </span>
           <h2 className="manifesto__title">
-            Não seguimos tendências. <em>Criamos presença.</em>
+            Streetwear com <em>acabamento premium.</em>
           </h2>
           <p className="manifesto__lead">
-            A ROSNER nasceu da rua e veste quem tem atitude: preto absoluto, peças oversized, correntes e
-            metais que brilham na medida certa. Estilo é decisão — e a sua começa aqui.
+            A ROSNER veste quem gosta de se destacar: peças oversized, bonés, óculos, correntes e
+            detalhes dourados.
           </p>
           <p className="manifesto__body">
-            Do tênis que domina a cidade ao relógio que atravessa gerações, do perfume que deixa rastro ao
-            detalhe dourado que assina o look: reunimos as marcas mais desejadas com curadoria própria.
+            Tênis, relógios, perfumes e acessórios de marcas que você conhece, escolhidos peça por peça.
+            Passe na loja em Imbituva ou peça pelo WhatsApp.
           </p>
           <div className="manifesto__cta">
             <Button to="/loja" variant="outline" size="lg" arrow>

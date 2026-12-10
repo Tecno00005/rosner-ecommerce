@@ -38,7 +38,7 @@ function SelectionCard({ product, index, lead }: { product: Product; index: numb
         <span className="sel-card__shade" aria-hidden />
         <span className="sel-card__ring" aria-hidden />
         <span className="sel-card__no">Nº {pad(index + 1)}</span>
-        <span className="badge badge--exclusive sel-card__ex">Exclusive</span>
+        <span className="badge badge--exclusive sel-card__ex">Seleção</span>
         <span className="sel-card__body">
           <span className="sel-card__brand">
             {product.brand} · {CATEGORY_MAP[product.category].name}
@@ -71,14 +71,14 @@ export default function FeaturedProducts() {
     <section className="section selection" aria-labelledby="selection-title">
       <div className="container-wide">
         <SectionHeading
-          eyebrow="Curadoria exclusiva"
+          eyebrow="Seleção da casa"
           title={
             <span id="selection-title">
               THE ROSNER <em>SELECTION</em>
             </span>
           }
-          subtitle="Peças escolhidas a dedo pela nossa curadoria: raridade, desenho e presença."
-          action={{ label: 'Ver coleção completa', to: '/loja' }}
+          subtitle="As peças que separamos para abrir a vitrine nesta temporada."
+          action={{ label: 'Ver toda a loja', to: '/loja' }}
         />
 
         <div className="sel-grid">

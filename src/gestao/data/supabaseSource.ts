@@ -36,7 +36,7 @@ import {
  */
 
 const MENSAGEM_DEMO =
-  'Produtos demonstrativos são somente leitura. Cadastre o produto para editá-lo.'
+  'Produtos de exemplo são somente leitura. Cadastre o produto para editá-lo.'
 const LIMITE_IMAGEM_BYTES = 15 * 1024 * 1024
 const MAX_IMAGENS = 40
 
@@ -266,7 +266,7 @@ function vendaCrmDaLinha(l: LinhaVenda): VendaCRM {
 function configuracoesDaLinha(l: LinhaConfiguracoes | null): Configuracoes {
   const minimo = Number(l?.estoque_minimo)
   return {
-    mostrarDemonstrativos: l?.mostrar_demonstrativos !== false,
+    mostrarDemonstrativos: l?.mostrar_demonstrativos === true,
     estoqueMinimo: Number.isInteger(minimo) && minimo >= 0 ? minimo : 5,
     ultimaPublicacao: l?.ultima_publicacao ? dataHoraLocal(l.ultima_publicacao) : null,
   }
@@ -514,7 +514,7 @@ export function criarSupabaseSource(): GestaoDataSource {
           return {
             ...base,
             conectado: false,
-            titulo: 'Banco na nuvem (Supabase) — sem acesso',
+            titulo: 'Banco na nuvem (Supabase) sem acesso',
             descricao: 'Entre com uma conta de administrador para usar o banco na nuvem.',
           }
         }
@@ -528,7 +528,7 @@ export function criarSupabaseSource(): GestaoDataSource {
         return {
           ...base,
           conectado: false,
-          titulo: 'Banco na nuvem (Supabase) — sem conexão',
+          titulo: 'Banco na nuvem (Supabase) sem conexão',
           descricao:
             e instanceof Error && e.message
               ? e.message
@@ -568,7 +568,7 @@ export function criarSupabaseSource(): GestaoDataSource {
       ])
       const lista = linhas.map(paraGestao).filter((p): p is ProdutoGestao => p !== null)
       // demonstrativos aparecem (somente leitura) quando a vitrine também os exibe
-      if (config?.mostrarDemonstrativos !== false) {
+      if (config?.mostrarDemonstrativos === true) {
         for (const p of PRODUCTS) lista.push({ ...demoParaGestao(p), editavel: false })
       }
       return lista

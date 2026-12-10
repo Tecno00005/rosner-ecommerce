@@ -1,4 +1,4 @@
-import type { CheckoutData } from '@/types'
+import type { CheckoutData, DeliveryMethod, PaymentMethod } from '@/types'
 
 export const onlyDigits = (value: string): string => value.replace(/\D/g, '')
 
@@ -16,11 +16,20 @@ export function maskCep(value: string): string {
   return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d
 }
 
-export type CheckoutErrors = Partial<Record<keyof CheckoutData, string>>
+/** Escolhas do checkout que não são campos de texto ('' = ainda não escolhido). */
+export interface CheckoutChoices {
+  payment: PaymentMethod | ''
+  delivery: DeliveryMethod | ''
+}
+
+export type CheckoutField = keyof CheckoutData | keyof CheckoutChoices
+
+/** Erros por campo, na ordem em que os campos aparecem no formulário. */
+export type CheckoutErrors = Partial<Record<CheckoutField, string>>
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
-export function validateCheckout(data: CheckoutData): CheckoutErrors {
+export function validateCheckout(data: CheckoutData, choices: CheckoutChoices): CheckoutErrors {
   const errors: CheckoutErrors = {}
 
   const name = data.name.trim()
@@ -29,7 +38,7 @@ export function validateCheckout(data: CheckoutData): CheckoutErrors {
     errors.name = 'Informe nome e sobrenome.'
 
   const phone = onlyDigits(data.phone)
-  if (!phone) errors.phone = 'Informe um telefone para contato.'
+  if (!phone) errors.phone = 'Informe seu WhatsApp ou telefone.'
   else if (phone.length < 10 || phone.length > 11) errors.phone = 'Telefone inválido. Use DDD + número.'
   else if (phone.length === 11 && phone[2] !== '9') errors.phone = 'Celulares começam com 9 após o DDD.'
 
@@ -37,12 +46,18 @@ export function validateCheckout(data: CheckoutData): CheckoutErrors {
   if (!email) errors.email = 'Informe seu e-mail.'
   else if (!EMAIL_RE.test(email)) errors.email = 'E-mail inválido.'
 
-  const cep = onlyDigits(data.cep)
-  if (!cep) errors.cep = 'Informe o CEP.'
-  else if (cep.length !== 8) errors.cep = 'O CEP deve ter 8 dígitos.'
+  if (!choices.delivery) errors.delivery = 'Escolha como quer receber o pedido.'
+  else if (choices.delivery === 'entrega') {
+    const cep = onlyDigits(data.cep)
+    if (!cep) errors.cep = 'Informe o CEP.'
+    else if (cep.length !== 8) errors.cep = 'O CEP deve ter 8 dígitos.'
 
-  if (data.address.trim().length < 3) errors.address = 'Informe o endereço.'
-  if (!data.number.trim()) errors.number = 'Informe o número (ou S/N).'
+    if (data.address.trim().length < 3) errors.address = 'Informe a rua.'
+    if (!data.number.trim()) errors.number = 'Informe o número (ou S/N).'
+    if ((data.district ?? '').trim().length < 2) errors.district = 'Informe o bairro.'
+  }
+
+  if (!choices.payment) errors.payment = 'Escolha a forma de pagamento.'
 
   return errors
 }

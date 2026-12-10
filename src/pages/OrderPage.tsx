@@ -10,12 +10,11 @@ import Button from '@/components/ui/Button'
 
 export default function OrderPage() {
   const { orderId = '' } = useParams()
-  useDocumentTitle('Pedido simulado')
-
   const order = useMemo(() => {
     const stored = readJSON<Order | null>(SITE.storage.lastOrder, null)
     return stored && stored.id === orderId ? stored : null
   }, [orderId])
+  useDocumentTitle(order ? `Pedido ${order.id}` : 'Pedido não encontrado')
 
   return (
     <div className="page">
@@ -29,8 +28,8 @@ export default function OrderPage() {
             </span>
             <h1 className="empty-state__title">Pedido não encontrado</h1>
             <p className="empty-state__text">
-              Os pedidos demonstrativos ficam salvos apenas neste navegador. Simule um novo pedido para
-              ver a confirmação.
+              A confirmação do pedido fica salva só no navegador em que ele foi feito. Se você já fez o
+              pedido, fale com a loja pelo WhatsApp {SITE.social.whatsapp}.
             </p>
             <Button to="/loja" variant="gold" size="lg" arrow>
               EXPLORAR COLEÇÃO

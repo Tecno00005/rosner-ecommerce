@@ -8,7 +8,13 @@ import {
   useRef,
   type ReactNode,
 } from 'react'
-import { getCatalogoPronto, useCatalogoPronto, useVersaoCatalogo } from '@/catalog/store'
+import {
+  getCatalogoIndisponivel,
+  getCatalogoPronto,
+  useCatalogoIndisponivel,
+  useCatalogoPronto,
+  useVersaoCatalogo,
+} from '@/catalog/store'
 import { SITE } from '@/config/site'
 import type { CartItem, CartLine, Product } from '@/types'
 import { currentPrice } from '@/utils/format'
@@ -65,13 +71,19 @@ type Action =
   | { type: 'clear' }
 
 /**
- * Estoque da peça. Produto desconhecido: 0 quando o catálogo final já carregou; enquanto carrega,
+ * Catálogo confirmado: carregou E a fonte respondeu. Se a leitura falhou (lista = cache ou vazia),
+ * a sacola não descarta itens desconhecidos: eles voltam quando o catálogo carregar de novo.
+ */
+const catalogoConfirmado = (): boolean => getCatalogoPronto() && !getCatalogoIndisponivel()
+
+/**
+ * Estoque da peça. Produto desconhecido: 0 quando o catálogo foi confirmado; enquanto carrega,
  * sem limite (o item pode ser um produto cadastrado que ainda vai chegar — não é descartado).
  */
 const stockOf = (productId: string, size?: string, color?: string): number => {
   const product = getProductById(productId)
   if (product) return variantStock(product, size, color)
-  return getCatalogoPronto() ? 0 : Number.POSITIVE_INFINITY
+  return catalogoConfirmado() ? 0 : Number.POSITIVE_INFINITY
 }
 
 const sameItems = (a: CartItem[], b: CartItem[]): boolean =>
@@ -153,7 +165,7 @@ function sanitize(raw: unknown, strict: boolean): CartItem[] {
 }
 
 const loadCart = (): CartItem[] =>
-  sanitize(readJSON<unknown>(SITE.storage.cart, []), getCatalogoPronto())
+  sanitize(readJSON<unknown>(SITE.storage.cart, []), catalogoConfirmado())
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, dispatch] = useReducer(reducer, undefined, loadCart)
@@ -162,6 +174,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const itemsRef = useRef(items)
   const versao = useVersaoCatalogo()
   const pronto = useCatalogoPronto()
+  const indisponivel = useCatalogoIndisponivel()
 
   useEffect(() => {
     itemsRef.current = items
@@ -169,10 +182,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items])
 
   // Catálogo trocou ou terminou de carregar: revalida a sacola (remove inexistentes e limita ao
-  // estoque só quando o catálogo final está pronto). Idempotente — seguro no StrictMode.
+  // estoque só quando o catálogo final está confirmado). Idempotente — seguro no StrictMode.
   useEffect(() => {
-    dispatch({ type: 'revalidate', strict: pronto })
-  }, [pronto, versao])
+    dispatch({ type: 'revalidate', strict: pronto && !indisponivel })
+  }, [pronto, indisponivel, versao])
 
   // Sincroniza o carrinho entre abas do navegador.
   useEffect(() => {
@@ -201,13 +214,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (current >= stock) {
         show({
           tone: 'info',
-          title: stock <= 0 ? 'Indisponível' : real ? 'Limite do estoque' : 'Limite do estoque demonstrativo',
+          title: stock <= 0 ? 'Indisponível' : 'Limite do estoque',
           message:
             stock <= 0
               ? `${[product.name, color, size].filter(Boolean).join(' · ')} está esgotado.`
-              : real
-                ? `Você já tem todas as ${stock} unidades disponíveis desta combinação na sacola.`
-                : `Você já tem todas as ${stock} unidades fictícias desta peça na sacola.`,
+              : stock === 1
+                ? `A única unidade disponível${real ? ' nesta cor e tamanho' : ''} já está na sacola.`
+                : `Você já tem na sacola as ${stock} unidades disponíveis${real ? ' nesta cor e tamanho' : ' desta peça'}.`,
           image: product.image,
         })
         return { ok: false, capped: true }
@@ -253,8 +266,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         },
       ]
     })
-    const subtotal = lines.reduce((sum, l) => sum + l.lineTotal, 0)
-    const savings = lines.reduce((sum, l) => sum + l.lineSavings, 0)
+    // centavos arredondados: evita 598,9999... e frete cobrado em subtotal de R$ 599,00
+    const subtotal = Math.round(lines.reduce((sum, l) => sum + l.lineTotal, 0) * 100) / 100
+    const savings = Math.round(lines.reduce((sum, l) => sum + l.lineSavings, 0) * 100) / 100
     const count = lines.reduce((sum, l) => sum + l.quantity, 0)
     return { items, lines, count, subtotal, savings, total: subtotal }
   }, [items, versao]) // versao: preço/estoque/nome das linhas acompanham o catálogo atual

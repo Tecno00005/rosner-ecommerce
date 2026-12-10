@@ -28,7 +28,7 @@ export const ROTULO_STATUS: Record<StatusVenda, string> = {
 export const ROTULO_ORIGEM: Record<OrigemProduto, string> = {
   crm: 'CRM',
   publicado: 'Catálogo publicado',
-  demonstrativo: 'Demonstrativo',
+  demonstrativo: 'Exemplo',
   local: 'Criado neste navegador',
   nuvem: 'Nuvem',
 }
@@ -60,7 +60,7 @@ export function agoraLocalISO(d: Date = new Date()): string {
  * Lê a string diretamente para não sofrer deslocamento de fuso (new Date('2026-01-01') é UTC).
  */
 export function formatarDataBR(iso: string | null | undefined): string {
-  if (!iso) return '—'
+  if (!iso) return '-'
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
   if (m) return `${m[3]}/${m[2]}/${m[1]}`
   const d = new Date(iso)
@@ -69,7 +69,7 @@ export function formatarDataBR(iso: string | null | undefined): string {
 
 /** 'YYYY-MM-DDTHH:MM:SS' (ou ISO completo) → 'DD/MM/AAAA HH:MM'. */
 export function formatarDataHoraBR(iso: string | null | undefined): string {
-  if (!iso) return '—'
+  if (!iso) return '-'
   const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(iso)
   if (m && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(iso)) return `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}`
   const d = new Date(iso)

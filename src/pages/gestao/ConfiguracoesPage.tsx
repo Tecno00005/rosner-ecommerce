@@ -133,7 +133,7 @@ function FonteDados() {
               <span>
                 <strong>Demonstração local</strong>
                 <span className="gst-choice__desc">
-                  Catálogo publicado + produtos demonstrativos. Edições, vendas e clientes ficam salvos só neste navegador.
+                  Catálogo publicado e produtos de exemplo. Edições, vendas e clientes ficam salvos só neste navegador.
                   Sem login e sem servidor.
                 </span>
               </span>
@@ -225,7 +225,7 @@ function FonteDados() {
               <ol>
                 <li>
                   Abra <code>C:\CRM_ECOMMERCE\INICIAR_SERVIDOR.bat</code>. Na janela preta que abrir, procure a linha{' '}
-                  <em>“Código de acesso para a Gestão do site”</em> — o código está logo abaixo.
+                  <em>“Código de acesso para a Gestão do site”</em>. O código está logo abaixo dela.
                 </li>
                 <li>
                   Ou abra o painel do CRM em{' '}
@@ -241,7 +241,7 @@ function FonteDados() {
                 O código fica no arquivo <code>C:\CRM_ECOMMERCE\token_acesso.txt</code>. Para gerar um novo, feche o
                 servidor, apague esse arquivo e abra o INICIAR_SERVIDOR.bat de novo (depois atualize o código aqui).
                 A janela do INICIAR_SERVIDOR.bat precisa ficar aberta enquanto você usa a gestão. No site publicado, o
-                navegador pode pedir permissão para acessar a rede local — permita.
+                navegador pode pedir permissão para acessar a rede local. Permita.
               </p>
             </div>
 
@@ -250,7 +250,7 @@ function FonteDados() {
                 {teste.ok ? <CheckCircle2 size={16} aria-hidden /> : <XCircle size={16} aria-hidden />}
                 <span>
                   {teste.ok
-                    ? `Conexão OK${typeof teste.produtos === 'number' ? ` — ${teste.produtos} produto(s) no CRM` : ''}.`
+                    ? `Conexão OK${typeof teste.produtos === 'number' ? `: ${teste.produtos} produto(s) no CRM` : ''}.`
                     : teste.erro || 'Não foi possível conectar.'}
                 </span>
                 {!teste.ok && (
@@ -345,7 +345,7 @@ function Vitrine() {
         <form onSubmit={salvar} noValidate>
           <div className="gst-switches">
             <Interruptor
-              rotulo="Exibir produtos demonstrativos"
+              rotulo="Exibir produtos de exemplo"
               descricao="Mostra os produtos de exemplo da ROSNER junto dos cadastrados. Desligue quando o catálogo real estiver completo."
               checked={mostrarDemos}
               onChange={setMostrarDemos}
@@ -424,7 +424,7 @@ function Publicacao() {
       {fonte.modo === 'supabase' ? (
         <p className="gst-muted">
           Não é preciso publicar: no modo <strong>banco na nuvem</strong>, produtos, preços, estoque, imagens e a opção
-          de produtos demonstrativos alterados aqui aparecem na hora para todos os visitantes da loja.
+          de produtos de exemplo alterados aqui aparecem na hora para todos os visitantes da loja.
         </p>
       ) : !disponivel ? (
         <p className="gst-muted">
@@ -574,7 +574,7 @@ function DadosDemonstracao() {
           <>
             <p>
               Serão apagados deste navegador: produtos criados ou alterados, clientes, vendas e configurações da
-              demonstração. O catálogo publicado e os produtos demonstrativos voltam ao original.
+              demonstração. O catálogo publicado e os produtos de exemplo voltam ao original.
             </p>
             <p>
               <strong>Esta ação não pode ser desfeita.</strong> Nada é apagado do CRM nem do site publicado.
@@ -628,8 +628,8 @@ function Seguranca() {
         )}
       </ul>
       <p className="gst-muted gst-small gst-mt">
-        <ShieldCheck size={13} aria-hidden className="gst-inline-icon" /> O catálogo publicado no GitHub contém somente
-        produtos ativos — nunca clientes, vendas ou o código de acesso.
+        <ShieldCheck size={13} aria-hidden className="gst-inline-icon" /> O catálogo publicado no GitHub tem só
+        produtos ativos. Clientes, vendas e o código de acesso nunca são publicados.
       </p>
     </Card>
   )

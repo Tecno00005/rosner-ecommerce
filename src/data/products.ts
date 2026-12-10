@@ -45,7 +45,7 @@ const RAW: RawProduct[] = [
     price: 899.9,
     salePrice: 749.9,
     description:
-      'O primeiro Air Max da história em leitura atual: unidade Air visível, cabedal perfurado leve e respirável e o desenho que marcou gerações. Conforto o dia inteiro com presença de lançamento.',
+      'Releitura do primeiro Air Max, de 1987. Unidade Air visível no calcanhar, cabedal perfurado e leve, e um solado que aguenta o dia inteiro na rua.',
     highlights: ['Unidade Air Max visível', 'Cabedal perfurado e respirável', 'Solado de borracha de alta tração'],
     image: IMG.sneakerAirMax,
     gallery: [IMG.sneakerAirMax],
@@ -67,8 +67,8 @@ const RAW: RawProduct[] = [
     gender: 'unissex',
     price: 999.9,
     description:
-      'Silhueta baixa, atitude alta. Painéis em couro com contraste de cores e a assinatura que transformou o basquete em cultura de rua.',
-    highlights: ['Couro com acabamento premium', 'Entressola com Air-Sole', 'Colorway de edição limitada'],
+      'Cano baixo e painéis de couro em cores contrastantes. Nasceu na quadra de basquete e foi parar na rua.',
+    highlights: ['Cabedal em couro', 'Entressola com Air-Sole', 'Painéis em cores contrastantes'],
     image: IMG.sneakerJordan,
     gallery: [IMG.sneakerJordan],
     isNew: true,
@@ -89,8 +89,8 @@ const RAW: RawProduct[] = [
     gender: 'unissex',
     price: 799.9,
     description:
-      'Do campo para a passarela: o clássico de linhas limpas, cabedal em couro e sola de borracha em goma. Combina com tudo e nunca sai de moda.',
-    highlights: ['Couro macio com costuras aparentes', 'Sola de borracha em goma', 'Design atemporal'],
+      'Tênis de linhas limpas, cabedal em couro e sola de borracha cor de goma. Vai com jeans, moletom ou calça de alfaiataria.',
+    highlights: ['Couro macio com costuras aparentes', 'Sola de borracha em goma', 'Modelo clássico de cano baixo'],
     image: IMG.adSamba,
     gallery: [IMG.adSamba],
     isNew: true,
@@ -112,7 +112,7 @@ const RAW: RawProduct[] = [
     price: 189.9,
     salePrice: 149.9,
     description:
-      'Algodão macio, caimento descontraído e o essencial para o dia a dia. A base perfeita para qualquer produção streetwear.',
+      'Algodão macio, caimento solto e nenhuma estampa. Camiseta básica para usar sozinha ou por baixo de jaqueta e camisa aberta.',
     highlights: ['100% algodão penteado', 'Gola reforçada', 'Caimento regular'],
     image: IMG.teeWhite,
     gallery: [IMG.teeWhite, IMG.teeWall],
@@ -133,7 +133,7 @@ const RAW: RawProduct[] = [
     gender: 'masculino',
     price: 549,
     description:
-      'A polo que virou uniforme de rua: piquet de algodão, pônei bordado e acabamento impecável. Vai do rolê de fim de semana à noite com o all black.',
+      'Polo em piquet de algodão com o pônei bordado no peito. Serve para o fim de semana e para a noite, com calça preta ou jeans.',
     highlights: ['Piquet de algodão respirável', 'Pônei bordado no peito', 'Fenda lateral reforçada'],
     image: IMG.polos,
     gallery: [IMG.polos],
@@ -154,8 +154,8 @@ const RAW: RawProduct[] = [
     gender: 'masculino',
     price: 429,
     description:
-      'A polo que criou uma categoria: piquet de algodão encorpado, gola canelada e o jacaré bordado que assina a peça desde 1933. Clássico esportivo com atitude.',
-    highlights: ['Piquet de algodão premium', 'Jacaré bordado no peito', 'Gola e punhos canelados'],
+      'A polo que deu origem à categoria: piquet de algodão encorpado, gola canelada e o jacaré bordado que a marca usa desde 1933.',
+    highlights: ['Piquet de algodão', 'Jacaré bordado no peito', 'Gola e punhos canelados'],
     image: IMG.lacosteCroc,
     gallery: [IMG.lacosteCroc],
     stock: 19,
@@ -175,8 +175,8 @@ const RAW: RawProduct[] = [
     gender: 'unissex',
     price: 2890,
     description:
-      'Jérsei de algodão com estampa exclusiva da maison. Uma peça de coleção para quem entende que luxo também é atitude.',
-    highlights: ['Algodão de gramatura alta', 'Estampa de edição limitada', 'Feito para durar'],
+      'Jérsei de algodão com a estampa da maison na frente. Gramatura alta, que aguenta muitas lavagens sem perder a forma.',
+    highlights: ['Algodão de gramatura alta', 'Estampa de edição limitada', 'Costuras reforçadas'],
     image: IMG.teeGraphic,
     gallery: [IMG.teeGraphic],
     stock: 3,
@@ -196,7 +196,7 @@ const RAW: RawProduct[] = [
     gender: 'unissex',
     price: 699.9,
     description:
-      'O moletom com capuz que todo guarda-roupa all black precisa: fleece macio por dentro, swoosh no peito e caimento confortável para o dia inteiro na cidade.',
+      'Moletom com capuz, fleece macio por dentro, swoosh no peito e bolso canguru. Confortável para o dia todo e para as noites frias.',
     highlights: ['Fleece de algodão escovado', 'Capuz com cordões', 'Bolso canguru'],
     image: IMG.nikeHoodieBlack,
     gallery: [IMG.nikeHoodieBlack, IMG.nikeHoodieBlack2],
@@ -219,7 +219,7 @@ const RAW: RawProduct[] = [
     price: 499.9,
     salePrice: 399.9,
     description:
-      "Denim índigo escuro com corte reto no quadril e afunilado na barra — o equilíbrio entre conforto e silhueta moderna, com a etiqueta Levi's que todo mundo reconhece.",
+      "Denim índigo escuro, reto no quadril e afunilado na barra. Dá espaço para se mexer sem ficar largo embaixo.",
     highlights: ['Denim índigo escuro', 'Corte taper', "Etiqueta Levi's original"],
     image: IMG.levisDark,
     gallery: [IMG.levisDark, IMG.levisPatches],
@@ -240,7 +240,7 @@ const RAW: RawProduct[] = [
     gender: 'masculino',
     price: 629.9,
     description:
-      'A track top das três listras com o trevo nas costas: tricot de toque macio, zíper frontal e o DNA retrô da Adidas Originals para o visual urbano.',
+      'Jaqueta de tricot macio com as três listras nas mangas, trevo nas costas e zíper frontal. Modelo retrô da linha Adidas Originals.',
     highlights: ['Trevo Adidas nas costas', 'Três listras nas mangas', 'Zíper frontal completo'],
     image: IMG.adidasTrackTop,
     gallery: [IMG.adidasTrackTop, IMG.adidasTrackTopFront],
@@ -261,8 +261,8 @@ const RAW: RawProduct[] = [
     gender: 'feminino',
     price: 890,
     description:
-      'Vestido leve de viscose com estampa floral e caimento fluido. Elegância descontraída para dias de sol e noites de verão.',
-    highlights: ['Viscose fluida', 'Estampa floral exclusiva', 'Forro interno'],
+      'Vestido leve de viscose com estampa floral e caimento solto. Fresco para os dias de calor.',
+    highlights: ['Viscose fluida', 'Estampa floral', 'Forro interno'],
     image: IMG.dress,
     gallery: [IMG.dress],
     stock: 7,
@@ -282,7 +282,7 @@ const RAW: RawProduct[] = [
     gender: 'masculino',
     price: 459.9,
     description:
-      "Camisa de denim com um bolso no peito e modelagem standard. Lavagem clara, costuras aparentes e a etiqueta Levi's: herança americana para sobrepor com o all black.",
+      "Camisa de denim com um bolso no peito e modelagem standard. Lavagem clara e costuras aparentes. Use fechada ou aberta, por cima de camiseta.",
     highlights: ['Denim de algodão', 'Um bolso no peito', 'Modelagem standard'],
     image: IMG.levisShirt,
     gallery: [IMG.levisShirt],
@@ -305,7 +305,7 @@ const RAW: RawProduct[] = [
     gender: 'unissex',
     price: 169.9,
     description:
-      'Boné de sarja lavada com trevo bordado e aba curva. Visual vintage, ajuste perfeito e a atitude de sempre.',
+      'Boné de sarja lavada com trevo bordado e aba curva. Tem cara de usado desde o primeiro dia e fecho metálico para ajustar.',
     highlights: ['Sarja lavada de algodão', 'Fecho ajustável metálico', 'Trevo bordado frontal'],
     image: IMG.capGrey,
     gallery: [IMG.capGrey],
@@ -327,7 +327,7 @@ const RAW: RawProduct[] = [
     price: 219.9,
     salePrice: 179.9,
     description:
-      'O clássico das ruas: aba curva, coroa desestruturada e o NY bordado que virou ícone global. Ajuste traseiro com fivela e conforto para usar todos os dias.',
+      'Aba curva, coroa desestruturada e o NY bordado em relevo. Fivela atrás para ajustar. Boné para usar todo dia.',
     highlights: ['Logo NY bordado em alto-relevo', 'Coroa desestruturada', 'Fecho ajustável com fivela'],
     image: IMG.capNY,
     gallery: [IMG.capNY],
@@ -348,7 +348,7 @@ const RAW: RawProduct[] = [
     gender: 'unissex',
     price: 399,
     description:
-      'Snapback de cinco painéis com frente estruturada e aba reta. Minimalista, sem estampa: a peça-coringa da linha própria ROSNER.',
+      'Snapback de cinco painéis com frente estruturada e aba reta. Liso, sem estampa. Linha própria ROSNER.',
     highlights: ['Frente estruturada', 'Aba reta', 'Fecho snapback'],
     image: IMG.capWhiteMan,
     gallery: [IMG.capWhiteMan, IMG.capBlank],
@@ -370,7 +370,7 @@ const RAW: RawProduct[] = [
     gender: 'unissex',
     price: 129.9,
     description:
-      'Gorro de malha canelada preto com dobra dupla. Quente, macio e com o caimento certo para completar o look all black nos dias frios.',
+      'Gorro preto de malha canelada com dobra dupla. Esquenta bem as orelhas no inverno do Paraná.',
     highlights: ['Malha canelada macia', 'Dobra dupla', 'Linha própria ROSNER'],
     image: IMG.beanieBlack,
     gallery: [IMG.beanieBlack],
@@ -391,7 +391,7 @@ const RAW: RawProduct[] = [
     gender: 'unissex',
     price: 349,
     description:
-      'Dad hat em sarja lavada com efeito desbotado e palmeira bordada. Aba curva, caimento solto e a vibe de verão urbano da casa ROSNER.',
+      'Dad hat em sarja lavada, com efeito desbotado e palmeira bordada. Aba curva e copa baixa, mais solto na cabeça.',
     highlights: ['Sarja lavada com efeito vintage', 'Palmeira bordada', 'Fecho ajustável'],
     image: IMG.capBlue,
     gallery: [IMG.capBlue],
@@ -415,7 +415,7 @@ const RAW: RawProduct[] = [
     price: 1190,
     salePrice: 989,
     description:
-      'Lente única envolvente com tecnologia Prizm Road, que realça contraste e detalhes do caminho. Desenho de ciclismo urbano que virou ícone de estilo.',
+      'Lente única envolvente com tecnologia Prizm Road, que aumenta o contraste do asfalto. Feito para ciclismo e muito usado na cidade.',
     highlights: ['Lente Prizm Road', 'Armação O-Matter leve', 'Proteção UV400'],
     image: IMG.oakleySutro,
     gallery: [IMG.oakleySutro],
@@ -434,7 +434,7 @@ const RAW: RawProduct[] = [
     gender: 'masculino',
     price: 890,
     description:
-      'Cobertura generosa e encaixe seguro para pedalar, correr e viver ao ar livre. Lentes de alta definição com tratamento antirreflexo.',
+      'Lente grande, que cobre bem o rosto, e hastes que não escorregam. Para pedalar, correr ou dirigir. Lentes de alta definição com antirreflexo.',
     highlights: ['Lentes de alta definição', 'Hastes Unobtainium antiderrapantes', 'Proteção UV400'],
     image: IMG.sportWrapBlack,
     gallery: [IMG.sportWrapBlack, IMG.sportWrapBlack2],
@@ -453,8 +453,8 @@ const RAW: RawProduct[] = [
     gender: 'unissex',
     price: 2490,
     description:
-      'O mítico Juliet em liga X-Metal: lentes duplas, armação escultural e a aura de objeto de colecionador. Presença para quem não passa despercebido.',
-    highlights: ['Armação X-Metal escultural', 'Lentes polarizadas', 'Pontas e narigueiras ajustáveis'],
+      'O Juliet em liga X-Metal, com lentes duplas polarizadas. Modelo dos anos 90 que até hoje é disputado por colecionador.',
+    highlights: ['Armação em liga X-Metal', 'Lentes polarizadas', 'Pontas e narigueiras ajustáveis'],
     image: IMG.chromeWrap,
     gallery: [IMG.chromeWrap],
     isNew: true,
@@ -474,7 +474,7 @@ const RAW: RawProduct[] = [
     gender: 'unissex',
     price: 690,
     description:
-      'Armação quadrada em acetato translúcido com rebites metálicos e lentes escuras. Assinatura da linha própria ROSNER: discreto, robusto e com personalidade.',
+      'Armação quadrada em acetato translúcido, rebites metálicos e lentes escuras. Linha própria ROSNER, com estojo rígido.',
     highlights: ['Acetato translúcido', 'Rebites metálicos', 'Estojo rígido incluso'],
     image: IMG.squareOlive,
     gallery: [IMG.squareOlive],
@@ -493,7 +493,7 @@ const RAW: RawProduct[] = [
     gender: 'feminino',
     price: 2190,
     description:
-      'Armação quadrada em acetato com acabamento rosé e o monograma discreto nas hastes. Sofisticação para qualquer ocasião.',
+      'Armação quadrada em acetato com acabamento rosé e monograma discreto nas hastes.',
     highlights: ['Acetato italiano', 'Monograma nas hastes', 'Lentes com proteção UV'],
     image: IMG.sgRose,
     gallery: [IMG.sgRose, IMG.sgWoman],
@@ -514,7 +514,7 @@ const RAW: RawProduct[] = [
     gender: 'unissex',
     price: 999,
     description:
-      'O G-Shock de presença marcante: caixa robusta, mostrador analógico-digital e a resistência a impactos que virou lenda. Para quem não tem medo de aparecer.',
+      'G-Shock de caixa grande, mostrador analógico-digital e a resistência a impacto que fez a fama da linha. Aguenta queda, água e serviço pesado.',
     highlights: ['Resistente a impactos', 'Água até 200 m', 'Luz LED, cronômetro e hora mundial'],
     image: IMG.gsBlack,
     gallery: [IMG.gsBlack, IMG.gsBlack2, IMG.gsOrange],
@@ -535,7 +535,7 @@ const RAW: RawProduct[] = [
     price: 699,
     salePrice: 599,
     description:
-      'A caixa quadrada original, lançada nos anos 80 e até hoje referência de design. Digital, leve, à prova de choques e com visual atemporal.',
+      'A caixa quadrada original, lançada nos anos 80 e fabricada até hoje. Digital, leve e resistente a choques.',
     highlights: ['Design quadrado clássico', 'Resistente a impactos', 'Alarme, cronômetro e luz LED'],
     image: IMG.gsSquare,
     gallery: [IMG.gsSquare, IMG.gsSquare2],
@@ -554,7 +554,7 @@ const RAW: RawProduct[] = [
     gender: 'unissex',
     price: 379,
     description:
-      'Cronógrafo de mostrador escuro com numerais romanos, caixa em aço e pulseira de couro legítimo. Presença no pulso, do corre do dia ao rolê da noite.',
+      'Cronógrafo de mostrador escuro com numerais romanos, caixa em aço e pulseira de couro legítimo. Vai bem com camisa e com camiseta.',
     highlights: ['Cronógrafo de quartzo', 'Pulseira de couro legítimo', 'Resistente à água 5 ATM'],
     image: IMG.fossilChrono,
     gallery: [IMG.fossilChrono],
@@ -573,7 +573,7 @@ const RAW: RawProduct[] = [
     gender: 'masculino',
     price: 61500,
     description:
-      'Ícone da relojoaria suíça: caixa Oyster em aço, mostrador preto de leitura imediata e pulseira em aço escovado. Peça de legado, apresentada aqui apenas como demonstração.',
+      'Relógio suíço com caixa Oyster em aço, mostrador preto fácil de ler e pulseira em aço escovado.',
     highlights: ['Movimento automático', 'Caixa Oyster impermeável', 'Pulseira Oyster em aço'],
     image: IMG.wSteel,
     gallery: [IMG.wSteel],
@@ -593,7 +593,7 @@ const RAW: RawProduct[] = [
     gender: 'masculino',
     price: 98500,
     description:
-      'O relógio de mergulho definitivo, com bezel cerâmico e mostrador preto de leitura imediata. Exibido neste catálogo somente para fins demonstrativos.',
+      'Relógio de mergulho com bezel cerâmico giratório e mostrador preto fácil de ler.',
     highlights: ['Bezel Cerachrom giratório', 'Impermeável a 300 m', 'Pulseira Oyster'],
     image: IMG.wDive,
     gallery: [IMG.wDive, IMG.wDial],
@@ -613,7 +613,7 @@ const RAW: RawProduct[] = [
     price: 32900,
     salePrice: 29900,
     description:
-      'Cronógrafo de mergulho suíço com caixa em aço, mostrador escuro de leitura imediata e bezel giratório. Esportivo e imponente — exibido aqui como demonstração.',
+      'Cronógrafo de mergulho suíço com caixa em aço, mostrador escuro e bezel giratório. Grande no pulso.',
     highlights: ['Movimento automático Co-Axial', 'Cronógrafo com contadores', 'Bezel giratório unidirecional'],
     image: IMG.wBlue,
     gallery: [IMG.wBlue],
@@ -633,7 +633,7 @@ const RAW: RawProduct[] = [
     price: 1590,
     salePrice: 1290,
     description:
-      'Automático japonês com mostrador preto, caixa de aço polido e visor que mostra o movimento. Robustez e tradição relojoeira em uma peça de atitude.',
+      'Automático japonês com mostrador preto, caixa de aço polido e fundo transparente para ver o movimento. Não usa bateria.',
     highlights: ['Movimento automático', 'Fundo com visor', 'Caixa em aço inoxidável'],
     image: IMG.seikoAuto,
     gallery: [IMG.seikoAuto],
@@ -654,7 +654,7 @@ const RAW: RawProduct[] = [
     gender: 'masculino',
     price: 289.9,
     description:
-      'Oriental amadeirado com pimenta preta, tabaco e baunilha. Intenso, envolvente e de fixação marcante — o queridinho árabe do momento.',
+      'Oriental amadeirado com pimenta preta, tabaco e baunilha. Intenso e de fixação longa. Um dos perfumes árabes mais pedidos hoje.',
     highlights: ['Notas de pimenta, tabaco e baunilha', 'Fixação prolongada', 'Eau de Parfum 100 ml'],
     image: IMG.pBlackWood,
     gallery: [IMG.pBlackWood, IMG.pBlack],
@@ -675,7 +675,7 @@ const RAW: RawProduct[] = [
     gender: 'masculino',
     price: 459.9,
     description:
-      'Cítrico-defumado com limão, groselha e almíscar. Um clássico moderno que conquistou colecionadores e entusiastas ao redor do mundo.',
+      'Cítrico e defumado, com limão, groselha e almíscar. Abre fresco e seca num fundo de fumaça.',
     highlights: ['Abertura cítrica intensa', 'Fundo defumado de almíscar', 'Eau de Parfum 105 ml'],
     image: IMG.pBlackRender,
     gallery: [IMG.pBlackRender],
@@ -695,7 +695,7 @@ const RAW: RawProduct[] = [
     gender: 'unissex',
     price: 349.9,
     description:
-      'Gourmand oriental com canela, tâmara e praliné sobre fundo de baunilha e oud. Doce, quente e sofisticado.',
+      'Gourmand oriental com canela, tâmara e praliné sobre fundo de baunilha e oud. Doce e quente, bom para a noite e o inverno.',
     highlights: ['Canela, tâmara e praliné', 'Fundo de baunilha e oud', 'Eau de Parfum 100 ml'],
     image: IMG.pOrangeBlack,
     gallery: [IMG.pOrangeBlack, IMG.pAmberRect],
@@ -718,8 +718,8 @@ const RAW: RawProduct[] = [
     price: 519.9,
     salePrice: 459.9,
     description:
-      'Frutal-âmbar com abacaxi, bergamota e baunilha sobre base de oud. Luxuoso e inconfundível, um dos grandes nomes da perfumaria árabe.',
-    highlights: ['Âmbar, oud e baunilha', 'Projeção marcante', 'Eau de Parfum 120 ml'],
+      'Frutal com âmbar: abacaxi, bergamota e baunilha sobre base de oud. Para quem gosta de perfume que se sente de longe.',
+    highlights: ['Âmbar, oud e baunilha', 'Projeção forte', 'Eau de Parfum 120 ml'],
     image: IMG.pAmberHand,
     gallery: [IMG.pAmberHand, IMG.pAmberRect],
     stock: 9,
@@ -738,7 +738,7 @@ const RAW: RawProduct[] = [
     gender: 'masculino',
     price: 399.9,
     description:
-      'Aquático-frutal com maçã, canela e ambroxan. Fresco, vibrante e magnético — perfeito para o dia e para o verão.',
+      'Aquático e frutal, com maçã, canela e ambroxan. Fresco, bom para usar de dia e no verão.',
     highlights: ['Aquático e frutal', 'Fixação longa', 'Eau de Parfum 100 ml'],
     image: IMG.pNavy,
     gallery: [IMG.pNavy],
@@ -758,7 +758,7 @@ const RAW: RawProduct[] = [
     gender: 'feminino',
     price: 269.9,
     description:
-      'Floral gourmand com orquídea, heliotrópio e baunilha cremosa. Delicado, doce e irresistivelmente feminino.',
+      'Floral gourmand com orquídea, heliotrópio e baunilha cremosa. Doce e suave.',
     highlights: ['Orquídea e heliotrópio', 'Baunilha cremosa', 'Eau de Parfum 100 ml'],
     image: IMG.pPinkLight,
     gallery: [IMG.pPinkLight, IMG.pGold],
@@ -780,7 +780,7 @@ const RAW: RawProduct[] = [
     gender: 'masculino',
     price: 239.9,
     description:
-      'Corrente groumette de elos grossos em aço inoxidável com banho de ouro 18k e fecho reforçado. O brilho dourado que assina o look all black.',
+      'Corrente groumette de elos grossos em aço inoxidável, banho de ouro 18k e fecho reforçado. Fica bem por cima de camiseta preta.',
     highlights: ['Banho de ouro 18k', 'Aço inox 316L hipoalergênico', 'Fecho lagosta reforçado'],
     image: IMG.goldCurb,
     gallery: [IMG.goldCurb, IMG.goldChainEditorial],
@@ -802,8 +802,8 @@ const RAW: RawProduct[] = [
     gender: 'unissex',
     price: 289.9,
     description:
-      'Pingente minimalista com banho dourado e corrente fina. Brilho discreto que transforma qualquer produção.',
-    highlights: ['Banho dourado 18k', 'Pingente exclusivo', 'Acompanha caixa de presente'],
+      'Pingente pequeno com banho dourado e corrente fina. Discreto, para usar todo dia.',
+    highlights: ['Banho dourado 18k', 'Corrente fina', 'Acompanha caixa de presente'],
     image: IMG.aNeck,
     gallery: [IMG.aNeck, IMG.aGoldNeck],
     isNew: true,
@@ -825,7 +825,7 @@ const RAW: RawProduct[] = [
     price: 349.9,
     salePrice: 299.9,
     description:
-      'Elos ovais em pavê intercalados com cristais lapidados em aço inoxidável. Brilho de joia com atitude, para usar sozinha ou com o relógio.',
+      'Elos ovais em pavê intercalados com cristais lapidados, em aço inoxidável. Use sozinha ou junto com o relógio.',
     highlights: ['Elos em pavê de cristais', 'Aço inoxidável', 'Fecho com trava de segurança'],
     image: IMG.aBracelet,
     gallery: [IMG.aBracelet],
@@ -844,7 +844,7 @@ const RAW: RawProduct[] = [
     gender: 'masculino',
     price: 459,
     description:
-      'Carteira slim em couro legítimo com divisórias para cartões e cédulas. Acabamento refinado e logotipo em relevo.',
+      'Carteira slim em couro legítimo, com divisórias para cartões e cédulas e logotipo em relevo.',
     highlights: ['Couro legítimo', '8 compartimentos de cartão', 'Logotipo em relevo'],
     image: IMG.aWallet,
     gallery: [IMG.aWallet],
@@ -882,7 +882,7 @@ const RAW: RawProduct[] = [
     gender: 'feminino',
     price: 14900,
     description:
-      'Couro matelassê com o icônico fecho GG em metal envelhecido. Corrente de ombro dupla e a elegância atemporal da maison — exibida apenas como demonstração.',
+      'Bolsa em couro matelassê com fecho GG em metal envelhecido e alça de corrente dupla para o ombro.',
     highlights: ['Couro matelassê chevron', 'Fecho GG em metal', 'Alça corrente de ombro'],
     image: IMG.aBag,
     gallery: [IMG.aBag],

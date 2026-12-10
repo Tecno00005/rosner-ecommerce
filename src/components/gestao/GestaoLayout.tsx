@@ -74,7 +74,7 @@ function SeloModo() {
         <FlaskConical size={15} aria-hidden />
         <span>
           <strong>Modo demonstração</strong>
-          <span className="gst-mode__sep"> — </span>
+          <span className="gst-mode__sep"> · </span>
           <span className="gst-mode__desc">dados salvos apenas neste navegador</span>
         </span>
         <Link to="/gestao/configuracoes" className="gst-mode__link">
@@ -101,7 +101,7 @@ function SeloModo() {
             <strong>
               {/sem acesso/i.test(status.titulo) ? 'Sem acesso ao banco na nuvem' : 'Sem conexão com o banco na nuvem'}
             </strong>
-            <span className="gst-mode__sep"> — </span>
+            <span className="gst-mode__sep"> · </span>
             <span className="gst-mode__desc">{status.descricao}</span>
           </span>
           <button type="button" className="gst-mode__link" onClick={recarregar} disabled={carregando}>
@@ -141,7 +141,7 @@ function SeloModo() {
         <Database size={15} aria-hidden />
         <span>
           <strong>Sem conexão com o CRM</strong>
-          <span className="gst-mode__sep"> — </span>
+          <span className="gst-mode__sep"> · </span>
           <span className="gst-mode__desc">{status.descricao}</span>
         </span>
         <button type="button" className="gst-mode__link" onClick={recarregar} disabled={carregando}>
@@ -326,7 +326,7 @@ function CascaGestao({ children, conta }: { children: ReactNode; conta?: ContaGe
         aria-modal={gaveta || undefined}
       >
         <div className="gst-side__brand">
-          <Link to="/gestao" className="gst-brand" aria-label="Gestão ROSNER — Dashboard">
+          <Link to="/gestao" className="gst-brand" aria-label="Gestão ROSNER, ir para o Dashboard">
             <Logo variant="compact" asLink={false} />
             <span className="gst-brand__tag">Gestão</span>
           </Link>
@@ -356,7 +356,7 @@ function CascaGestao({ children, conta }: { children: ReactNode; conta?: ContaGe
           >
             <Menu size={20} aria-hidden />
           </button>
-          <Link to="/gestao" className="gst-top__brand" aria-label="Gestão ROSNER — Dashboard">
+          <Link to="/gestao" className="gst-top__brand" aria-label="Gestão ROSNER, ir para o Dashboard">
             <Logo variant="compact" asLink={false} />
           </Link>
           <SeloModo />

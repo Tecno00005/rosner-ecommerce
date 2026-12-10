@@ -1,0 +1,65 @@
+/* ───────────── Pôster editorial (MOTION) ───────────── */
+.campaign-poster {
+  overflow-x: clip;
+  background: radial-gradient(60% 55% at 30% 50%, rgba(198, 161, 91, 0.07), transparent 70%), var(--black);
+  border-top: 1px solid var(--line-soft);
+}
+.campaign-poster__grid {
+  display: grid;
+  gap: 40px;
+  align-items: center;
+}
+.campaign-poster__visual {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+}
+.campaign-poster__frame {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--black-2);
+  box-shadow: var(--shadow-deep);
+  outline: 1px solid var(--line);
+  outline-offset: 10px;
+}
+.campaign-poster__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1089 / 1452;
+  transition: transform 1.6s var(--ease);
+}
+.campaign-poster__visual:hover .campaign-poster__frame img {
+  transform: scale(1.03);
+}
+.campaign-poster__lead {
+  max-width: 44ch;
+  margin-top: 20px;
+  font-size: clamp(1.02rem, 1.3vw, 1.18rem);
+  line-height: 1.7;
+  color: var(--grey);
+}
+.campaign-poster__cta {
+  margin-top: 32px;
+}
+
+@media (min-width: 900px) {
+  .campaign-poster__grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: clamp(56px, 8vw, 120px);
+  }
+  .campaign-poster__visual {
+    max-width: 560px;
+    justify-self: end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campaign-poster__frame img {
+    transition: none;
+  }
+  .campaign-poster__visual:hover .campaign-poster__frame img {
+    transform: none;
+  }
+}

@@ -6,8 +6,8 @@ export default function ProductBadges({ product, showLow = true }: { product: Pr
   const sale = isOnSale(product)
   return (
     <div className="pcard__badges">
-      {product.isNew && <span className="badge badge--new">New drop</span>}
-      {product.selection && <span className="badge badge--exclusive">Exclusive</span>}
+      {product.isNew && <span className="badge badge--new">Novidade</span>}
+      {product.selection && <span className="badge badge--exclusive">Seleção</span>}
       {sale && <span className="badge badge--sale">−{discountPercent(product)}%</span>}
       {showLow && product.stock <= 0 && <span className="badge badge--low">Esgotado</span>}
       {showLow && product.stock > 0 && product.stock <= 5 && <span className="badge badge--low">Últimas</span>}

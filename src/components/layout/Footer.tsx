@@ -1,4 +1,4 @@
-import { ArrowUpRight, LockKeyhole, Mail, MapPin, Phone } from 'lucide-react'
+import { ArrowUpRight, Clock, FileText, Mail, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { SITE } from '@/config/site'
 import { CATEGORIES } from '@/data/categories'
@@ -21,14 +21,11 @@ const INSTITUTIONAL_LINKS = [
   { label: 'Termos de uso', to: '/institucional#termos' },
 ] as const
 
-/** Atalhos para a gestão da loja (Área do Cliente — uso administrativo). */
-const CLIENT_AREA_LINKS = [
-  { label: 'Acessar sistema de gestão', to: '/gestao' },
-  { label: 'Lançar venda', to: '/gestao/vendas/nova' },
-  { label: 'Produtos e estoque', to: '/gestao/produtos' },
-] as const
+const WHATSAPP_URL = `https://wa.me/${SITE.social.whatsappDigits}`
 
 export default function Footer() {
+  const year = new Date().getFullYear()
+
   return (
     <footer className="ftr">
       <div className="ftr__statement" aria-hidden>
@@ -39,9 +36,13 @@ export default function Footer() {
         <div className="ftr__brand">
           <Logo variant="footer" />
           <p className="ftr__about">
-            A ROSNER é streetwear premium com alma urbana: peças all black, correntes, óculos, relógios e
-            perfumes árabes das marcas mais desejadas do mundo. Atitude, exclusividade e personalidade em
-            cada detalhe.
+            A ROSNER é streetwear premium com essência urbana. Uma curadoria exclusiva de roupas de primeira
+            linha, acessórios, correntes, óculos, relógios e perfumes árabes das marcas mais desejadas do
+            mundo.
+          </p>
+          <p className="ftr__about">
+            Mais do que estilo, acreditamos em atitude, autenticidade e personalidade. Cada detalhe representa
+            uma forma de expressão para quem não segue tendências, mas constrói sua própria identidade.
           </p>
           <div className="ftr__social">
             <a
@@ -56,10 +57,11 @@ export default function Footer() {
               <ArrowUpRight size={14} aria-hidden />
             </a>
             <a
-              href="#whatsapp"
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               className="ftr__social-link"
-              aria-label="WhatsApp demonstrativo"
-              onClick={(e) => e.preventDefault()}
+              aria-label={`WhatsApp ${SITE.social.whatsapp} (abre em nova aba)`}
             >
               <WhatsAppIcon size={18} />
               <span>{SITE.social.whatsapp}</span>
@@ -104,39 +106,56 @@ export default function Footer() {
           <h3 className="ftr__title">Atendimento</h3>
           <ul className="ftr__contact">
             <li>
-              <Phone size={15} aria-hidden /> {SITE.social.whatsapp}
+              <WhatsAppIcon size={15} />
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`WhatsApp ${SITE.social.whatsapp} (abre em nova aba)`}
+              >
+                {SITE.social.whatsapp}
+              </a>
             </li>
             <li>
-              <Mail size={15} aria-hidden /> contato@rosner.demo
+              <Mail size={15} aria-hidden />
+              <a href={`mailto:${SITE.contact.email}`}>{SITE.contact.email}</a>
             </li>
             <li>
-              <MapPin size={15} aria-hidden /> Av. Exemplo, 000 — São Paulo/SP
+              <MapPin size={15} aria-hidden />
+              <a
+                href={SITE.contact.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${SITE.contact.address} (ver no mapa, abre em nova aba)`}
+              >
+                {SITE.contact.address}
+              </a>
+            </li>
+            <li>
+              <Clock size={15} aria-hidden />
+              <span>
+                {SITE.contact.hours.map((h) => (
+                  <span key={h} className="ftr__line">
+                    {h}
+                  </span>
+                ))}
+              </span>
+            </li>
+            <li>
+              <FileText size={15} aria-hidden />
+              <span>CNPJ {SITE.contact.cnpj}</span>
             </li>
           </ul>
-          <p className="ftr__hours">Seg a Sáb · 10h às 20h</p>
-          <span className="ftr__demo-tag">Contato e endereço ilustrativos</span>
         </div>
-
-        <nav className="ftr__col" aria-label="Área do Cliente">
-          <h3 className="ftr__title">Área do Cliente</h3>
-          <ul>
-            {CLIENT_AREA_LINKS.map((item) => (
-              <li key={item.to}>
-                <Link to={item.to}>{item.label}</Link>
-              </li>
-            ))}
-          </ul>
-          <span className="ftr__admin-tag">
-            <LockKeyhole size={11} aria-hidden /> Acesso administrativo
-          </span>
-        </nav>
       </div>
 
       <div className="container-wide ftr__bottom">
         <p className="ftr__copy">
-          © {SITE.year} ROSNER Moda Masculina. Todos os direitos reservados. CNPJ 00.000.000/0001-00 (fictício).
+          © {year} {SITE.contact.legalName}. Todos os direitos reservados.
         </p>
-        <p className="ftr__notice">{SITE.demoNotice}</p>
+        <Link to="/gestao" rel="nofollow" className="ftr__restricted">
+          Acesso restrito
+        </Link>
       </div>
     </footer>
   )

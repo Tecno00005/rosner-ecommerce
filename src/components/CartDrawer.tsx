@@ -131,9 +131,9 @@ export default function CartDrawer() {
                   <ShoppingBag size={34} strokeWidth={1.2} aria-hidden />
                 </span>
                 <h3>Sua sacola está vazia</h3>
-                <p>Explore a coleção e adicione peças que combinam com a sua identidade.</p>
+                <p>Nada por aqui ainda. Veja as peças da loja e escolha as suas.</p>
                 <Button to="/loja" variant="gold" size="md" arrow onClick={closeCart}>
-                  EXPLORAR COLEÇÃO
+                  VER A LOJA
                 </Button>
               </div>
             ) : (
@@ -187,7 +187,7 @@ export default function CartDrawer() {
                       <dd>{formatBRL(total)}</dd>
                     </div>
                   </dl>
-                  <p className="cart__note">Frete calculado na finalização. Pedido demonstrativo, sem cobrança.</p>
+                  <p className="cart__note">Frete calculado na finalização.</p>
                   <Button
                     variant="gold"
                     size="lg"

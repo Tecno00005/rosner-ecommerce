@@ -49,7 +49,7 @@ export default function JustDropped() {
         <SectionHeading
           eyebrow={
             <>
-              <span className="live-dot" aria-hidden /> Lançamentos exclusivos
+              <span className="live-dot" aria-hidden /> Recém-chegados
             </>
           }
           title={
@@ -57,7 +57,7 @@ export default function JustDropped() {
               NEW <em>DROP</em>
             </span>
           }
-          subtitle="Acabou de chegar. Edições limitadas e unidades contadas — garanta a sua antes que o drop termine."
+          subtitle="O que acabou de chegar na loja."
           action={{ label: 'Todas as novidades', to: '/loja?novidades=1&ordem=newest' }}
         />
 

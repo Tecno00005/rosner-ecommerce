@@ -26,10 +26,10 @@ export default function Categories() {
           eyebrow="Compre por categoria"
           title={
             <span id="categorias-title">
-              Escolha o seu <em>universo</em>
+              O que você <em>procura?</em>
             </span>
           }
-          subtitle="Seis mundos, uma só identidade. Toque em uma categoria para filtrar a vitrine."
+          subtitle="Roupas, bonés, óculos, relógios, perfumes e acessórios."
           action={{ label: 'Ver tudo', to: '/loja' }}
         />
 
@@ -39,7 +39,7 @@ export default function Categories() {
               key={c.id}
               to={`/loja?categoria=${c.id}`}
               className="cat-card"
-              aria-label={`Explorar ${c.name}`}
+              aria-label={`Ver ${c.name}`}
             >
               <SmartImage
                 src={c.image}
@@ -59,7 +59,7 @@ export default function Categories() {
                 <h3 className="cat-card__name">{c.name}</h3>
                 <span className="cat-card__tagline">{c.tagline}</span>
                 <span className="cat-card__cta">
-                  Explorar <ArrowRight size={15} aria-hidden />
+                  Ver peças <ArrowRight size={15} aria-hidden />
                 </span>
               </span>
             </Link>

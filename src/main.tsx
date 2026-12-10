@@ -32,8 +32,8 @@ window.addEventListener('vite:preloadError', () => {
   window.location.reload()
 })
 
-// Catálogo da vitrine (CRM / publicado / demonstração): carrega em segundo plano, sem bloquear o
-// 1º render — o store já nasce com o cache ou os produtos demonstrativos.
+// Catálogo da vitrine (banco na nuvem / CRM / publicado): carrega em segundo plano, sem bloquear o
+// 1º render. Na loja real o store nasce com o cache da nuvem ou vazio (nunca com produtos de exemplo).
 iniciarCatalogo()
 
 createRoot(document.getElementById('root')!).render(

@@ -191,6 +191,111 @@
   }
 }
 
+/* Opções em cartões (recebimento e forma de pagamento) */
+.choice {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+@media (min-width: 640px) {
+  .choice--2 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .choice--4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 1200px) {
+  .choice--4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.choice__opt {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 56px;
+  padding: 16px 18px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--black-2);
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast), box-shadow var(--t-fast);
+}
+.choice__opt:hover {
+  border-color: rgba(198, 161, 91, 0.4);
+}
+.choice__opt input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+/* marcador redondo do rádio */
+.choice__opt::before {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--black);
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.choice__opt.is-selected {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, rgba(198, 161, 91, 0.1), rgba(198, 161, 91, 0.03)), var(--black-2);
+}
+.choice__opt.is-selected::before {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 4px var(--black), inset 0 0 0 9px var(--gold);
+}
+.choice__opt:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 4px rgba(198, 161, 91, 0.12);
+}
+.choice.has-error .choice__opt {
+  border-color: var(--danger);
+}
+.choice__icon {
+  display: grid;
+  flex: none;
+  color: var(--gold);
+}
+.choice__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.choice__label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ice);
+}
+.choice__hint {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--grey);
+}
+.choice__error {
+  grid-column: 1 / -1;
+}
+
+/* Endereço: só na entrega (abre com animação de altura) */
+.checkout__address {
+  overflow: hidden;
+}
+.field-hint--block {
+  display: block;
+  margin: 0 0 16px;
+  line-height: 1.55;
+}
+.checkout__pay-note {
+  color: var(--grey);
+}
+
 .checkout__submit {
   padding-top: 30px;
 }
@@ -283,6 +388,11 @@ a.sline__name:hover {
   font-size: 13.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.totals__pending {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--grey);
 }
 .summary__note {
   display: flex;
@@ -535,15 +645,37 @@ a.sline__name:hover {
   font-size: 12.5px;
   color: var(--grey-2);
 }
+.confirm__ship-note--tight {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 10px;
+}
+.confirm__whatsapp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 460px);
+  margin-top: 14px;
+}
+.confirm__wa-btn {
+  width: 100%;
+  min-height: 64px;
+}
+.confirm__whatsapp small {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--grey-2);
+}
+.confirm__wa-num {
+  white-space: nowrap;
+}
 @media (min-width: 900px) {
   .confirm__grid {
     grid-template-columns: 1.35fr 1fr;
   }
 }
 
-.confirm .demo-banner {
-  margin: 20px 0 0;
-}
 .confirm__actions {
   display: flex;
   flex-wrap: wrap;

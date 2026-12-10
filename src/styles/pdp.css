@@ -339,19 +339,6 @@
 .pdp__dl dt {
   color: var(--grey);
 }
-.pdp__demo {
-  display: flex;
-  gap: 10px;
-  padding-bottom: 20px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--grey);
-}
-.pdp__demo svg {
-  flex: none;
-  margin-top: 3px;
-  color: var(--gold);
-}
 
 @media (min-width: 640px) {
   .pdp__gallery {

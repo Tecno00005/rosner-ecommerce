@@ -266,7 +266,7 @@ export function gestaoParaLoja(g: ProdutoGestao, base?: Product): Product {
   const sizes = g.tamanhos.length ? [...g.tamanhos] : undefined
   const colors = g.cores.length ? g.cores.map((c) => corComHex(c, base?.colors)) : undefined
   const subcategory = g.subcategoria || base?.subcategory || nomeCategoria(category)
-  const description = g.descricao.trim() || `${g.nome} — ${subcategory}.`
+  const description = g.descricao.trim() || `${g.nome}. ${subcategory}.`
 
   if (base) {
     const imagensOriginais = imagensDoProduto(base)

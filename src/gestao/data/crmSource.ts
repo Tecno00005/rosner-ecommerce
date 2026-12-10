@@ -112,7 +112,7 @@ function idProdutoCrm(id: string): number {
   const m = /^(?:crm-)?(\d+)$/.exec(String(id))
   if (!m) {
     throw new ErroGestao(
-      'Produtos demonstrativos são somente leitura no modo CRM. Cadastre o produto no CRM para editá-lo.',
+      'Produtos de exemplo são somente leitura no modo CRM. Cadastre o produto no CRM para editá-lo.',
       400,
     )
   }
@@ -243,7 +243,7 @@ export function criarCrmSource(url: string, token: string): GestaoDataSource {
       const falha = (descricao: string): StatusFonte => ({
         modo: 'crm',
         conectado: false,
-        titulo: 'CRM local (TXT) — sem conexão',
+        titulo: 'CRM local (TXT) sem conexão',
         descricao,
         url: base,
         podePublicar: false,

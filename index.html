@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#050505" />
     <meta
       name="description"
-      content="ROSNER Moda Masculina — streetwear premium all black, óculos, relógios, perfumes árabes e acessórios. Loja demonstrativa."
+      content="ROSNER Moda Masculina em Imbituva - PR: roupas streetwear, bonés, óculos, relógios, perfumes árabes e acessórios."
     />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
@@ -32,10 +32,13 @@
         l.setAttribute('fetchpriority', 'high')
         l.setAttribute(
           'imagesrcset',
-          ROSNER_BASE + 'campaign/hero-480.avif 480w, ' + ROSNER_BASE + 'campaign/hero-768.avif 768w, ' +
-            ROSNER_BASE + 'campaign/hero-1080.avif 1080w, ' + ROSNER_BASE + 'campaign/hero-1333.avif 1333w',
+          ROSNER_BASE + 'campaign/hero-640.avif 640w, ' + ROSNER_BASE + 'campaign/hero-1024.avif 1024w, ' +
+            ROSNER_BASE + 'campaign/hero-1440.avif 1440w, ' + ROSNER_BASE + 'campaign/hero-1672.avif 1672w',
         )
-        l.setAttribute('imagesizes', '(max-width: 899px) 100vw, min(64vh, 52vw)')
+        l.setAttribute(
+          'imagesizes',
+          '(min-width: 900px) and (min-aspect-ratio: 5/4) max(100vw, min(178vh, 111vw)), max(100vw, 178vh)',
+        )
         document.head.appendChild(l)
       })()
       // Tela de abertura só na home e na primeira visita da sessão (links diretos abrem sem espera).
@@ -123,7 +126,7 @@
       }
     </style>
     <noscript><style>#splash{display:none}</style></noscript>
-    <title>ROSNER — Beyond the Ordinary</title>
+    <title>ROSNER | Beyond the Ordinary</title>
   </head>
   <body>
     <div id="splash" aria-hidden="true">

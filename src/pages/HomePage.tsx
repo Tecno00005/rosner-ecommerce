@@ -5,6 +5,7 @@ import { getMostWanted } from '@/utils/products'
 import FeaturedProducts from '@/components/FeaturedProducts'
 import ProductGrid from '@/components/ProductGrid'
 import Benefits from '@/components/home/Benefits'
+import CampaignPoster from '@/components/home/CampaignPoster'
 import Categories from '@/components/home/Categories'
 import Hero from '@/components/home/Hero'
 import InstagramSection from '@/components/home/InstagramSection'
@@ -40,7 +41,7 @@ export default function HomePage() {
                 Os mais <em>desejados</em>
               </span>
             }
-            subtitle="O que mais sai da vitrine: peças que viraram assinatura de quem vive o estilo ROSNER."
+            subtitle="As peças mais procuradas na loja."
             action={{ label: 'Ver toda a coleção', to: '/loja' }}
           />
           <ProductGrid products={MOST_WANTED} />
@@ -53,6 +54,7 @@ export default function HomePage() {
       </section>
 
       <Benefits />
+      <CampaignPoster />
       <InstagramSection />
     </div>
   )

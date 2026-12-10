@@ -15,6 +15,7 @@ import { gestaoParaLoja, normalizarCatalogoPublico, produtoCrmParaGestao } from 
 import {
   definirCatalogo,
   getFonteCatalogo,
+  marcarCatalogoIndisponivel,
   marcarCatalogoPronto,
   salvarCacheCatalogo,
   type FonteCatalogo,
@@ -26,15 +27,23 @@ import {
  * - supabase: vw_produtos (só ativos) + configuracoes.mostrar_demonstrativos, direto do banco na nuvem
  *             (fetch puro, sem a biblioteca do Supabase) + demonstrativos (se a configuração permitir);
  * - local: catalogo.json publicado + demonstrativos + edições feitas neste navegador.
- * A vitrine nunca fica vazia (cai nos demonstrativos) e nunca bloqueia o primeiro render.
+ * Nunca bloqueia o primeiro render.
+ *
+ * Loja real (supabase): os produtos de exemplo só aparecem se configuracoes.mostrar_demonstrativos
+ * for true. Banco sem produtos ativos → vitrine vazia; falha de leitura → mantém o último catálogo
+ * lido da nuvem (cache) ou fica vazia. NUNCA cai nos produtos de exemplo.
+ * Desenvolvimento (crm / local): lista vazia cai nos produtos de exemplo, como antes.
  */
 
 export const EVENTO_GESTAO_ALTERADA = 'rosner:gestao-alterada'
 
 const DEMOS_POR_ID = new Map(PRODUCTS.map((p) => [p.id, p]))
 
-/** Lista final: sem ids nem slugs repetidos; vazia → demonstrativos. */
-function finalizar(lista: Product[]): Product[] {
+/**
+ * Lista final: sem ids nem slugs repetidos. Vazia → produtos de exemplo SÓ quando
+ * `exemplosSeVazia` (modos de desenvolvimento); na loja real fica vazia mesmo.
+ */
+function finalizar(lista: Product[], exemplosSeVazia: boolean): Product[] {
   const ids = new Set<string>()
   const slugs = new Set<string>()
   const final: Product[] = []
@@ -45,7 +54,7 @@ function finalizar(lista: Product[]): Product[] {
     slugs.add(slug)
     final.push(slug === p.slug ? p : { ...p, slug })
   }
-  return final.length ? final : PRODUCTS
+  return final.length || !exemplosSeVazia ? final : PRODUCTS
 }
 
 /** Produtos efetivos (Gestão) → vitrine: só ativos, demonstrativos preservam o original como base. */
@@ -83,10 +92,14 @@ async function carregar(): Promise<void> {
   if (conexao.modo === 'supabase') {
     try {
       const catalogo = await buscarCatalogoSupabase()
-      aplicar(montarCatalogoRemoto(catalogo, urlImagemSupabase, 'nuvem'), 'supabase')
+      aplicar(montarCatalogoRemoto(catalogo, urlImagemSupabase, 'nuvem'), 'supabase', false)
       ultimaCargaNuvem = Date.now()
     } catch (e) {
-      // falha de rede / projeto pausado: mantém o último catálogo (cache) em vez de esvaziar a vitrine
+      // falha de rede / projeto pausado: mantém o último catálogo lido da nuvem (cache). Se a lista
+      // atual veio de outro modo (ex.: trocou de demonstração local para a nuvem nesta aba), ela
+      // pode ter produtos de exemplo: esvazia em vez de exibi-los na loja real.
+      if (getFonteCatalogo() !== 'supabase') definirCatalogo([], { fonte: 'supabase' })
+      marcarCatalogoIndisponivel()
       console.warn('[ROSNER] Catálogo do banco na nuvem indisponível; mantendo o último catálogo carregado.', e)
     }
     return
@@ -96,9 +109,10 @@ async function carregar(): Promise<void> {
     try {
       const bruto = await requisitarCrm<unknown>(conexao.url, '/api/catalogo')
       const catalogo = normalizarCatalogoPublico(bruto)
-      aplicar(montarCatalogoCrm(conexao.url, catalogo), 'crm')
+      aplicar(montarCatalogoCrm(conexao.url, catalogo), 'crm', true)
     } catch (e) {
       // falha de rede: mantém o último catálogo (cache) em vez de esvaziar a vitrine
+      marcarCatalogoIndisponivel()
       console.warn('[ROSNER] Catálogo do CRM indisponível; mantendo o último catálogo carregado.', e)
     }
     return
@@ -119,11 +133,11 @@ async function carregar(): Promise<void> {
     estado.produtos.removidos.length > 0 ||
     Object.keys(estado.produtos.ajustesEstoque ?? {}).length > 0
   const fonte: FonteCatalogo = publicado?.produtos.length ? 'publicado' : temEdicoesLocais ? 'local' : 'demo'
-  aplicar(lista, fonte)
+  aplicar(lista, fonte, true)
 }
 
-function aplicar(lista: Product[], fonte: FonteCatalogo): void {
-  const final = finalizar(lista)
+function aplicar(lista: Product[], fonte: FonteCatalogo, exemplosSeVazia: boolean): void {
+  const final = finalizar(lista, exemplosSeVazia)
   definirCatalogo(final, { fonte })
   salvarCacheCatalogo(final, fonte)
 }

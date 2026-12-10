@@ -95,7 +95,12 @@ export default function MobileMenu() {
                 >
                   <InstagramIcon size={18} />
                 </a>
-                <a href="#whatsapp" aria-label="WhatsApp demonstrativo" onClick={(e) => e.preventDefault()}>
+                <a
+                  href={`https://wa.me/${SITE.social.whatsappDigits}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`WhatsApp ${SITE.social.whatsapp} (abre em nova aba)`}
+                >
                   <WhatsAppIcon size={18} />
                 </a>
               </div>

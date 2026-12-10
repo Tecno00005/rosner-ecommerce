@@ -424,7 +424,7 @@ export default function NovaVendaPage() {
                       <li key={c.id}>
                         <button type="button" className="gst-venda-resultado" onClick={() => setClienteId(c.id)}>
                           <span className="gst-venda-resultado__nome">{c.nome}</span>
-                          <span className="gst-venda-sub">{[c.email, c.telefone].filter(Boolean).join(' · ') || '—'}</span>
+                          <span className="gst-venda-sub">{[c.email, c.telefone].filter(Boolean).join(' · ') || '-'}</span>
                         </button>
                       </li>
                     ))}
@@ -561,7 +561,7 @@ export default function NovaVendaPage() {
                         <span className="gst-venda-sub">
                           <code>{l.produtoId}</code> · {l.categoria}
                           {p && controlaEstoque(p)
-                            ? ` · ${Number.isFinite(limite) ? limite : '—'} disponível${limite === 1 ? '' : 'is'}`
+                            ? ` · ${Number.isFinite(limite) ? limite : '-'} disponível${limite === 1 ? '' : 'is'}`
                             : ' · item avulso (sem baixa de estoque)'}
                         </span>
                       </div>
@@ -583,7 +583,7 @@ export default function NovaVendaPage() {
                                 })
                               }}
                             >
-                              <option value="">—</option>
+                              <option value="">Selecione</option>
                               {(p.grade ?? [])
                                 .filter((c) => c.tamanhos.length)
                                 .map((c) => (
@@ -601,7 +601,7 @@ export default function NovaVendaPage() {
                               disabled={!corGrade}
                               onChange={(e) => alterarLinha(l.uid, { tamanho: e.target.value })}
                             >
-                              <option value={'\u0000'}>—</option>
+                              <option value={'\u0000'}>Selecione</option>
                               {(corGrade?.tamanhos ?? []).map((t) => (
                                 <option key={t.tamanho} value={t.tamanho} disabled={t.estoque <= 0}>
                                   {(t.tamanho || 'Único') + ` (${t.estoque})`}
@@ -619,7 +619,7 @@ export default function NovaVendaPage() {
                             value={l.tamanho}
                             onChange={(e) => alterarLinha(l.uid, { tamanho: e.target.value })}
                           >
-                            <option value="">—</option>
+                            <option value="">Selecione</option>
                             {p.tamanhos.map((t) => (
                               <option key={t} value={t}>
                                 {t}
@@ -632,7 +632,7 @@ export default function NovaVendaPage() {
                         <label className="gst-venda-linha__campo">
                           <span className="gst-venda-linha__lbl">Cor</span>
                           <select className="gst-select" value={l.cor} onChange={(e) => alterarLinha(l.uid, { cor: e.target.value })}>
-                            <option value="">—</option>
+                            <option value="">Selecione</option>
                             {p.cores.map((c) => (
                               <option key={c} value={c}>
                                 {c}
@@ -686,7 +686,7 @@ export default function NovaVendaPage() {
 
                       <div className="gst-venda-linha__total">
                         <span className="gst-venda-linha__lbl">Total</span>
-                        <strong>{Number.isFinite(preco) ? formatBRL(arred(qtd * preco)) : '—'}</strong>
+                        <strong>{Number.isFinite(preco) ? formatBRL(arred(qtd * preco)) : '-'}</strong>
                       </div>
 
                       <Botao
@@ -804,7 +804,7 @@ export default function NovaVendaPage() {
 
 function formatarResumo(data: string, canal: Canal, pagamento: Pagamento, modo: ModoCliente, nome: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data)
-  const dataBR = m ? `${m[3]}/${m[2]}/${m[1]}` : '—'
+  const dataBR = m ? `${m[3]}/${m[2]}/${m[1]}` : 'sem data'
   const cliente = modo === 'nenhum' ? 'cliente não identificado' : nome.trim() || 'cliente a definir'
   return `${dataBR} · ${ROTULO_CANAL[canal]} · ${ROTULO_PAGAMENTO[pagamento]} · ${cliente}`
 }

@@ -106,7 +106,7 @@ function Hotspot({ x, y, productId, label, side, below, index }: HeroHotspot & {
         ref={dotRef}
         type="button"
         className="hotspot__dot"
-        aria-label={`${label} — peça similar: ${product.name}`}
+        aria-label={`${label}, peça similar: ${product.name}`}
         aria-expanded={open}
         onClick={() => {
           if (open && pinned) {
@@ -159,13 +159,7 @@ export default function Hero() {
 
   return (
     <section className="hero" ref={ref} aria-labelledby="hero-title">
-      {/* Grafismo de fundo */}
-      <div className="hero__bgword" aria-hidden>
-        ALL BLACK
-      </div>
-      <div className="hero__glow" aria-hidden />
-
-      {/* Foto da campanha */}
+      {/* Foto da campanha: cobre o Hero inteiro (paisagem, modelo à direita) */}
       <motion.div className="hero__figure-wrap" style={{ y: figureY }}>
         <motion.figure
           className={cx('hero__figure', loaded && 'is-loaded')}
@@ -196,25 +190,13 @@ export default function Hero() {
               }}
             />
           </motion.picture>
-          <span className="hero__figure-shade" aria-hidden />
         </motion.figure>
-        <span className="hero__frame" aria-hidden />
-        <div className="hero__caption" aria-hidden>
-          <span>Campanha {SITE.year}</span>
-          <span className="hero__caption-line" />
-          <span>All Black</span>
-        </div>
       </motion.div>
 
       <div className="hero__shade" aria-hidden />
 
       {/* Texto */}
       <motion.div className="hero__content container-wide" style={{ y: textY, opacity: textOpacity }}>
-        <motion.span className="eyebrow hero__eyebrow" variants={fade} custom={0.1} initial="hidden" animate={state}>
-          <span className="eyebrow__line" aria-hidden />
-          Nova coleção · All Black {SITE.year}
-        </motion.span>
-
         <h1 className="hero__title" id="hero-title">
           <span className="hero__line">
             <motion.span className="hero__line-inner" variants={line} custom={0} initial="hidden" animate={state}>
@@ -235,7 +217,7 @@ export default function Hero() {
         </h1>
 
         <motion.p className="hero__sub" variants={fade} custom={0.85} initial="hidden" animate={state}>
-          Mais que produtos. <em>Uma identidade.</em>
+          Streetwear e acessórios. <em>Em Imbituva - PR.</em>
         </motion.p>
 
         <motion.div className="hero__cta" variants={fade} custom={1.05} initial="hidden" animate={state}>
@@ -250,24 +232,25 @@ export default function Hero() {
         <motion.ul className="hero__facts" variants={fade} custom={1.25} initial="hidden" animate={state}>
           <li>
             <strong>{BRAND_COUNT}</strong>
-            <span>marcas icônicas</span>
+            <span>marcas</span>
           </li>
           <li>
             <strong>06</strong>
-            <span>universos de estilo</span>
+            <span>categorias</span>
           </li>
           <li>
             <strong>{catalogo.length}</strong>
-            <span>peças selecionadas</span>
+            <span>peças na loja</span>
           </li>
         </motion.ul>
       </motion.div>
 
       {/*
         "Look similar": camada com a MESMA geometria e o mesmo parallax da foto, mas depois do
-        texto no DOM (ordem de foco) e acima dele (z-index) — senão o conteúdo intercepta o ponteiro.
+        texto no DOM (ordem de foco) e acima dele (z-index), senão o conteúdo intercepta o ponteiro.
+        Lista vazia: nada é renderizado.
       */}
-      {ready && (
+      {ready && HERO.hotspots.length > 0 && (
         <motion.div className="hero__hotspots" style={{ y: figureY }}>
           {HERO.hotspots.map((h, i) => (
             <Hotspot key={h.id} {...h} index={i} />
