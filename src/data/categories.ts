@@ -51,7 +51,7 @@ export const CATEGORIES: Category[] = [
     tagline: 'Colares, pulseiras e couro',
     description: 'Colares de aço, pulseiras, carteiras, cintos e bolsas.',
     image: IMG.coverAcessorios,
-    focus: 'center 45%',
+    focus: 'center 40%',
   },
 ]
 

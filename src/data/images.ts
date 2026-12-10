@@ -17,14 +17,14 @@ export function sized(url: string, width: number, quality = 78): string {
 export const IMG = {
   // Editorial
 
-  // Capas de categoria. Bonés e Óculos: fotos enviadas pela ROSNER (public/categorias/,
-  // WebP 864 × 1152; há também a versão de 480px). As demais ainda são do Unsplash.
+  // Capas de categoria. Bonés, Óculos, Relógios, Perfumes e Acessórios: fotos enviadas pela
+  // ROSNER (public/categorias/, WebP 864 × 1152; há também a versão de 480px). Roupas ainda é do Unsplash.
   coverRoupas: photo('1570570133995-a37b2df86f91'),
   coverBones: asset('categorias/bones-864.webp'),
   coverOculos: asset('categorias/oculos-864.webp'),
-  coverRelogios: photo('1587836374828-4dbafa94cf0e'),
-  coverPerfumes: photo('1672848812581-f6e71ffa6839'),
-  coverAcessorios: photo('1721807550979-6e662d370e92'),
+  coverRelogios: asset('categorias/relogios-864.webp'),
+  coverPerfumes: asset('categorias/perfumes-864.webp'),
+  coverAcessorios: asset('categorias/acessorios-864.webp'),
 
   // V2 — fotos verificadas por auditoria visual (marca da foto = marca do produto)
   nikeHoodieBlack: photo('1570570133995-a37b2df86f91'),
