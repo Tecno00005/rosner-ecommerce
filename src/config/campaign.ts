@@ -3,10 +3,10 @@ import { asset } from '@/utils/asset'
 
 /**
  * Foto principal da home (enviada pela ROSNER): paisagem 1672 × 941, modelo à direita e
- * fundo escuro à esquerda (onde fica o texto). Arquivos em public/campaign/: AVIF + WebP
- * em 4 larguras, sem ampliar além do original.
+ * fundo escuro à esquerda (onde fica o texto). Arquivos em public/campaign/: AVIF + WebP em 6
+ * larguras, ampliados até 2x (Lanczos + nitidez) para telas grandes e de alta densidade.
  */
-export const HERO_WIDTHS = [640, 1024, 1440, 1672] as const
+export const HERO_WIDTHS = [640, 1024, 1440, 1920, 2560, 3344] as const
 
 /**
  * Ponto "Look similar" sobre a foto: posição em % da área do Hero (x da esquerda, y do topo)

@@ -1,23 +1,21 @@
 import { ArrowUpRight } from 'lucide-react'
 import { POSTER } from '@/config/campaign'
 import { SITE } from '@/config/site'
-import { IMG } from '@/data/images'
 import { asset } from '@/utils/asset'
 import Reveal from '@/components/ui/Reveal'
-import SmartImage from '@/components/ui/SmartImage'
 import { InstagramIcon } from '@/components/ui/SocialIcons'
 
 /**
- * Presença da ROSNER no Instagram. Não há integração com a API: as fotos são do próprio
- * catálogo e da marca, e todos os links abrem o perfil oficial em nova aba.
+ * Presença da ROSNER no Instagram. Não há integração com a API: as fotos são posts reais do
+ * perfil da loja (public/instagram/) e todos os links abrem o perfil oficial em nova aba.
  */
 const TILES = [
-  { src: IMG.goldChainEditorial, alt: 'Corrente dourada sobre look preto', pos: '50% 40%' },
-  { src: IMG.gsBlack, alt: 'Relógio G-Shock preto em fundo escuro', pos: '50% 50%' },
-  { src: IMG.goldChainMacro, alt: 'Corrente dourada sobre fundo preto', pos: '50% 50%' },
-  { src: IMG.nikeHoodieBlack2, alt: 'Moletom preto com capuz em muro grafitado', pos: '50% 25%' },
-  { src: IMG.pBlackWood, alt: 'Frasco de perfume preto com tampa de madeira', pos: '50% 50%' },
-  { src: IMG.sneakerJordan, alt: 'Tênis de cano baixo preto, branco e vermelho', pos: '50% 55%' },
+  { file: 'conjunto-zara', w: 600, h: 793, alt: 'Conjunto Zara branco: camisa polo e bermuda canelada', pos: '50% 45%' },
+  { file: 'correntes', w: 600, h: 870, alt: 'Correntes, pulseiras e brincos no expositor da loja', pos: '50% 30%' },
+  { file: 'conjunto-azul', w: 556, h: 680, alt: 'Conjunto branco com estampa azul: camiseta e bermuda', pos: '50% 50%' },
+  { file: 'kit-preto', w: 556, h: 680, alt: 'Kit preto com boné, camiseta e bermuda', pos: '50% 40%' },
+  { file: 'look-jeans', w: 560, h: 746, alt: 'Look com calça jeans clara, camiseta preta, perfume e relógio', pos: '50% 40%' },
+  { file: 'conjunto-texturizado', w: 556, h: 680, alt: 'Conjunto branco texturizado: camiseta e bermuda', pos: '50% 50%' },
 ]
 
 /*
@@ -26,7 +24,6 @@ const TILES = [
  * coluna 7fr de "5fr 7fr" em 4 colunas (gap 10px) → foto ≈ 12vw, destaque ≈ 25vw; a partir
  * de 1592px o container trava em 1480px → foto ≈ 194px, destaque ≈ 399px.
  */
-const TILE_SIZES = '(max-width: 999px) 31vw, (max-width: 1591px) 12vw, 200px'
 const POSTER_TILE_SIZES = '(max-width: 999px) 62vw, (max-width: 1591px) 25vw, 400px'
 
 const linkProps = {
@@ -78,13 +75,15 @@ export default function InstagramSection() {
           </a>
           {TILES.map((t) => (
             <a key={t.alt} {...linkProps} className="insta__tile" aria-label={`${t.alt}: ver no Instagram (abre em nova aba)`}>
-              <SmartImage
-                src={t.src}
+              <img
+                className="insta__img insta__photo"
+                src={asset(`instagram/${t.file}.webp`)}
+                width={t.w}
+                height={t.h}
                 alt={t.alt}
-                imgClassName="insta__img"
-                position={t.pos}
-                maxWidth={600}
-                sizes={TILE_SIZES}
+                style={{ objectPosition: t.pos }}
+                loading="lazy"
+                decoding="async"
               />
               <span className="insta__hover" aria-hidden>
                 <InstagramIcon size={24} />
