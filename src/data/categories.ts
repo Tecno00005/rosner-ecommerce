@@ -17,8 +17,8 @@ export const CATEGORIES: Category[] = [
     tagline: 'Bonés, trucker e gorros',
     description: 'Bonés, trucker e gorros para fechar o visual.',
     image: IMG.coverBones,
-    // boné e rosto ficam um pouco à direita do centro da foto
-    focus: '60% 28%',
+    // boné centralizado na parte de cima da foto
+    focus: '50% 30%',
   },
   {
     id: 'oculos',
