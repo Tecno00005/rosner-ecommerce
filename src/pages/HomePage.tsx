@@ -5,7 +5,6 @@ import { getMostWanted } from '@/utils/products'
 import FeaturedProducts from '@/components/FeaturedProducts'
 import ProductGrid from '@/components/ProductGrid'
 import Benefits from '@/components/home/Benefits'
-import CampaignPoster from '@/components/home/CampaignPoster'
 import Categories from '@/components/home/Categories'
 import Hero from '@/components/home/Hero'
 import InstagramSection from '@/components/home/InstagramSection'
@@ -54,7 +53,6 @@ export default function HomePage() {
       </section>
 
       <Benefits />
-      <CampaignPoster />
       <InstagramSection />
     </div>
   )

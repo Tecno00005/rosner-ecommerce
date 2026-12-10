@@ -70,7 +70,7 @@ export default async function ({ db, anon, admin, user, check, info }) {
   check('anon checkout registers sale', !r.error && r.rows[0].r.ok === true, r.error?.message)
   let v = await q(`select v.*, (select json_agg(i) from public.venda_itens i where i.venda_id = v.id) itens from public.vendas v where pedido_site='RSN-2026-100001'`)
   check('site sale uses DB price, not browser price', Number(v[0]?.itens?.[0]?.preco_unitario) === 199.9, JSON.stringify(v[0]?.itens?.[0]))
-  check('site sale shipping recalculated (<599 => 29.90)', Number(v[0]?.frete) === 29.9 && Number(v[0]?.total) === 429.7, `${v[0]?.frete} ${v[0]?.total}`)
+  check('site sale: sem frete (loja nao cobra frete)', Number(v[0]?.frete) === 0 && Number(v[0]?.total) === 399.8, `${v[0]?.frete} ${v[0]?.total}`)
   check('stock decremented 3 -> 1', (await q(`select estoque from public.produtos where id=$1`, [pid]))[0].estoque === 1)
   check('customer created from checkout', (await q(`select count(*)::int n from public.clientes where email='ana@example.test'`))[0].n === 1)
   r = await anon(`select public.registrar_pedido_site($1::jsonb) as r`, [pedido('RSN-2026-100001', [{ produtoId: `crm-${pid}`, quantidade: 1 }])])

@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { SITE } from '@/config/site'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { cx, formatBRL, pad } from '@/utils/format'
+import { cx, pad } from '@/utils/format'
 import '@/styles/institutional.css'
 
 /** Bloco de conteúdo de uma seção: parágrafo, subtítulo, lista ou cartão com os dados da loja. */
@@ -63,7 +63,7 @@ const SECTIONS: InstSection[] = [
       p('Essas condições valem para trocas por tamanho, cor ou gosto e não limitam o direito de arrependimento descrito abaixo.'),
       h('Direito de arrependimento'),
       p(
-        'Nas compras feitas pelo site, você pode desistir da compra em até 7 dias corridos a contar do recebimento, sem precisar justificar, conforme o art. 49 do Código de Defesa do Consumidor (Lei 8.078/1990). Nesse caso, você escolhe entre o reembolso do valor pago, incluindo o frete, se houver, ou a troca por outro produto ou vale-compra.',
+        'Nas compras feitas pelo site, você pode desistir da compra em até 7 dias corridos a contar do recebimento, sem precisar justificar, conforme o art. 49 do Código de Defesa do Consumidor (Lei 8.078/1990). Nesse caso, você escolhe entre o reembolso do valor pago ou a troca por outro produto ou vale-compra.',
       ),
       h('Produto com defeito'),
       p(
@@ -191,7 +191,7 @@ const SECTIONS: InstSection[] = [
       ),
       h('Entrega e retirada'),
       p(
-        `Fazemos entregas em ${C.city}. Você também pode retirar o pedido na loja, no endereço acima, dentro do horário de atendimento. A entrega custa ${formatBRL(SITE.flatShipping)} e é grátis em pedidos a partir de ${formatBRL(SITE.freeShippingThreshold)}. A retirada na loja não tem custo. O prazo é combinado no atendimento.`,
+        `Fazemos entregas em ${C.city}. Você também pode retirar o pedido na loja, no endereço acima, dentro do horário de atendimento. A entrega é feita somente em Imbituva - PR, sem custo, e a retirada na loja também não tem custo. O prazo é combinado no atendimento.`,
       ),
       h('Trocas e devoluções'),
       p(

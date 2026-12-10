@@ -191,16 +191,6 @@ export default function OrderConfirmation({ order }: { order: Order }) {
                 <dd>− {formatBRL(order.savings)}</dd>
               </div>
             )}
-            <div>
-              <dt>Frete</dt>
-              <dd>
-                {order.shipping === 0 ? (
-                  <span className="totals__free">{pickup ? 'Sem frete' : 'Grátis'}</span>
-                ) : (
-                  formatBRL(order.shipping)
-                )}
-              </dd>
-            </div>
             <div className="totals__total">
               <dt>Total</dt>
               <dd>{formatBRL(order.total)}</dd>

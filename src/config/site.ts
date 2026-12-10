@@ -5,10 +5,6 @@ export const SITE = {
   slogan: 'BEYOND THE ORDINARY',
   tagline: 'Streetwear e acessórios em Imbituva - PR.',
   year: 2026,
-  /** Frete grátis acima deste valor (a confirmar com a loja) */
-  freeShippingThreshold: 599,
-  flatShipping: 29.9,
-  maxInstallments: 6,
   storage: {
     cart: 'rosner:cart:v1',
     favorites: 'rosner:favorites:v1',

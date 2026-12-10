@@ -377,8 +377,8 @@
 }
 .manifesto__visual {
   position: relative;
-  aspect-ratio: 4 / 5;
-  max-height: 720px;
+  aspect-ratio: 1089 / 1452;
+  max-height: 800px;
   width: 100%;
 }
 .manifesto__photo {
@@ -392,7 +392,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 82%;
+  object-position: 50% 50%;
   transition: transform 1.6s var(--ease);
 }
 .manifesto__visual:hover .manifesto__photo img {

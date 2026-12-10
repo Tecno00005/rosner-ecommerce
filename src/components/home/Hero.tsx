@@ -216,9 +216,6 @@ export default function Hero() {
           </span>
         </h1>
 
-        <motion.p className="hero__sub" variants={fade} custom={0.85} initial="hidden" animate={state}>
-          Streetwear e acessórios. <em>Em Imbituva - PR.</em>
-        </motion.p>
 
         <motion.div className="hero__cta" variants={fade} custom={1.05} initial="hidden" animate={state}>
           <Button to="/loja" variant="gold" size="lg" arrow>

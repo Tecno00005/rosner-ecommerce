@@ -55,14 +55,13 @@ export function deliveryAddress(customer: Order['customer']): string {
  *
  *   1) Camiseta Zara, cor Preta, tamanho G, 1 un., R$ 89,90
  *
- *   Frete: Grátis | Valor total: R$ 89,90
+ *   Valor total: R$ 89,90
  *   Forma de pagamento: Pix
  *   Recebimento: Retirada na loja
  *   Nome: Fulano de Tal
  */
 export function buildOrderMessage(order: Order): string {
   const lines = order.lines.map((l, i) => `${i + 1}) ${describeOrderLine(l)}`)
-  const frete = order.shipping > 0 ? brl(order.shipping) : order.delivery === 'retirada' ? 'Sem frete' : 'Grátis'
 
   let recebimento = order.delivery ? DELIVERY_LABELS[order.delivery] : ''
   if (order.delivery === 'entrega') {
@@ -70,7 +69,7 @@ export function buildOrderMessage(order: Order): string {
     if (endereco) recebimento += `: ${endereco}`
   }
 
-  const resumo = [`Frete: ${frete} | Valor total: ${brl(order.total)}`]
+  const resumo = [`Valor total: ${brl(order.total)}`]
   if (order.payment) resumo.push(`Forma de pagamento: ${PAYMENT_LABELS[order.payment]}`)
   if (recebimento) resumo.push(`Recebimento: ${recebimento}`)
   const nome = clean(order.customer.name)

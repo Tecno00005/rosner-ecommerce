@@ -28,12 +28,6 @@ export const isOnSale = (p: Pick<Product, 'price' | 'salePrice'>): boolean =>
 export const discountPercent = (p: Pick<Product, 'price' | 'salePrice'>): number =>
   isOnSale(p) ? Math.round((1 - (p.salePrice as number) / p.price) * 100) : 0
 
-export function installmentText(total: number, maxInstallments: number): string {
-  const n = Math.max(1, Math.min(maxInstallments, Math.floor(total / 50)))
-  if (n === 1) return `à vista no Pix`
-  return `ou ${n}x de ${formatBRL(total / n)} sem juros`
-}
-
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', {
     day: '2-digit',

@@ -1,15 +1,13 @@
-import { SITE } from '@/config/site'
 import type { Product } from '@/types'
-import { cx, currentPrice, formatBRL, installmentText, isOnSale } from '@/utils/format'
+import { cx, currentPrice, formatBRL, isOnSale } from '@/utils/format'
 
 interface PriceTagProps {
   product: Pick<Product, 'price' | 'salePrice'>
   size?: 'sm' | 'md' | 'lg'
-  showInstallments?: boolean
   className?: string
 }
 
-export default function PriceTag({ product, size = 'md', showInstallments, className }: PriceTagProps) {
+export default function PriceTag({ product, size = 'md', className }: PriceTagProps) {
   const sale = isOnSale(product)
   const price = currentPrice(product)
   return (
@@ -26,9 +24,6 @@ export default function PriceTag({ product, size = 'md', showInstallments, class
           {formatBRL(price)}
         </span>
       </div>
-      {showInstallments && (
-        <span className="price__installments">{installmentText(price, SITE.maxInstallments)}</span>
-      )}
     </div>
   )
 }

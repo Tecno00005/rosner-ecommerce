@@ -51,17 +51,7 @@ export const HERO = {
   hotspots: HERO_HOTSPOTS,
 } as const
 
-/** Foto retrato da campanha anterior (1333 × 2000), usada no Manifesto. */
-const MANIFESTO_WIDTHS = [480, 768, 1080] as const
-export const MANIFESTO_PHOTO = {
-  width: 1333,
-  height: 2000,
-  avif: MANIFESTO_WIDTHS.map((w) => `${asset(`campaign/manifesto-${w}.avif`)} ${w}w`).join(', '),
-  webp: MANIFESTO_WIDTHS.map((w) => `${asset(`campaign/manifesto-${w}.webp`)} ${w}w`).join(', '),
-  fallback: asset('campaign/manifesto-768.webp'),
-} as const
-
-/** Pôster "MOTION" (retrato 1089 × 1452): seção editorial da home e destaque do Instagram. */
+/** Pôster "MOTION" (retrato 1089 × 1452): Manifesto da home e destaque do Instagram. */
 const POSTER_WIDTHS = [480, 768, 1089] as const
 export const POSTER = {
   width: 1089,

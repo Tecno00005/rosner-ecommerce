@@ -11,13 +11,12 @@ import {
 } from 'lucide-react'
 import { useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { SITE } from '@/config/site'
 import { CATEGORY_MAP } from '@/data/categories'
 import { useCartActions } from '@/context/CartContext'
 import { useFavorites } from '@/context/FavoritesContext'
 import { useFlyToCart } from '@/context/FlyToCartContext'
 import type { Product } from '@/types'
-import { cx, currentPrice, formatBRL, formatDate } from '@/utils/format'
+import { cx, formatDate } from '@/utils/format'
 import { sizeStockForColor, variantStock } from '@/utils/products'
 import Button from '@/components/ui/Button'
 import PriceTag from '@/components/ui/PriceTag'
@@ -208,10 +207,7 @@ export default function ProductDetails({ product }: { product: Product }) {
             </div>
           )}
 
-          <PriceTag product={product} size="lg" showInstallments className="pdp__price" />
-          <p className="pdp__pix">
-            {formatBRL(currentPrice(product) * 0.95)} <span>no Pix à vista, com 5% de desconto</span>
-          </p>
+          <PriceTag product={product} size="lg" className="pdp__price" />
 
           <p className="pdp__desc">{product.description}</p>
 
@@ -326,8 +322,8 @@ export default function ProductDetails({ product }: { product: Product }) {
             <li>
               <Truck size={18} strokeWidth={1.5} aria-hidden />
               <span>
-                Frete grátis acima de {formatBRL(SITE.freeShippingThreshold)}
-                <small>abaixo disso, calculado na finalização</small>
+                Entrega em Imbituva sem custo
+                <small>ou retirada na loja</small>
               </span>
             </li>
             <li>

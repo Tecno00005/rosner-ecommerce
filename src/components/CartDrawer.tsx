@@ -1,8 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, ShoppingBag, Trash2, Truck, X } from 'lucide-react'
+import { ArrowRight, ShoppingBag, Trash2, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { SITE } from '@/config/site'
 import { useCartActions, useCartState } from '@/context/CartContext'
 import { useUI } from '@/context/UIContext'
 import { useEscape } from '@/hooks/useEscape'
@@ -83,9 +82,6 @@ export default function CartDrawer() {
     }
   }, [cartOpen])
 
-  const missing = Math.max(0, SITE.freeShippingThreshold - subtotal)
-  const progress = Math.min(100, (subtotal / SITE.freeShippingThreshold) * 100)
-
   return (
     <AnimatePresence>
       {cartOpen && (
@@ -138,28 +134,6 @@ export default function CartDrawer() {
               </div>
             ) : (
               <>
-                <div className="cart__ship">
-                  <div className="cart__ship-text">
-                    <Truck size={16} aria-hidden />
-                    {missing > 0 ? (
-                      <span>
-                        Faltam <strong>{formatBRL(missing)}</strong> para o frete grátis
-                      </span>
-                    ) : (
-                      <span>
-                        <strong>Frete grátis</strong> liberado no seu pedido
-                      </span>
-                    )}
-                  </div>
-                  <div className="cart__ship-bar" aria-hidden>
-                    <motion.span
-                      initial={false}
-                      animate={{ width: `${progress}%` }}
-                      transition={{ duration: 0.6, ease: EASE_OUT }}
-                    />
-                  </div>
-                </div>
-
                 <div className="cart__scroll">
                   <ul className="cart__lines">
                     <AnimatePresence initial={false}>
@@ -187,7 +161,7 @@ export default function CartDrawer() {
                       <dd>{formatBRL(total)}</dd>
                     </div>
                   </dl>
-                  <p className="cart__note">Frete calculado na finalização.</p>
+                  <p className="cart__note">Entrega em Imbituva sem custo, ou retirada na loja.</p>
                   <Button
                     variant="gold"
                     size="lg"

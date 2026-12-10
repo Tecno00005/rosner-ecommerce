@@ -1,18 +1,16 @@
-import { CreditCard, RefreshCw, ShieldCheck, Truck } from 'lucide-react'
-import { SITE } from '@/config/site'
-import { formatBRL } from '@/utils/format'
+import { MessageCircle, RefreshCw, ShieldCheck, Truck } from 'lucide-react'
 import Reveal from '@/components/ui/Reveal'
 
 const ITEMS = [
   {
     icon: Truck,
-    title: 'Frete grátis',
-    text: `Em pedidos acima de ${formatBRL(SITE.freeShippingThreshold)}.`,
+    title: 'Entrega em Imbituva',
+    text: 'Sem custo, ou retire na loja.',
   },
   {
-    icon: CreditCard,
-    title: `Até ${SITE.maxInstallments}x sem juros`,
-    text: 'Parcelamento nos principais cartões.',
+    icon: MessageCircle,
+    title: 'Pedido pelo WhatsApp',
+    text: 'Você finaliza no site e a loja confirma com você.',
   },
   {
     icon: RefreshCw,

@@ -265,12 +265,8 @@ export default function Checkout() {
 
   const delivery = choices.delivery
   const isDelivery = delivery === 'entrega'
-  /** Frete: retirada na loja não tem; entrega segue a regra da loja (grátis a partir do mínimo). */
-  // compara em centavos: a soma em ponto flutuante pode dar 598,9999… num subtotal de R$ 599,00,
-  // e o banco (que soma em numeric) daria frete grátis, gravando um total diferente da mensagem
-  const deliveryShipping =
-    Math.round(subtotal * 100) >= Math.round(SITE.freeShippingThreshold * 100) ? 0 : SITE.flatShipping
-  const shipping = delivery === 'entrega' ? deliveryShipping : 0
+  /** A loja não cobra frete: entrega só em Imbituva, sem custo, ou retirada na loja. */
+  const shipping = 0
   const total = subtotal + shipping
 
   const set =
@@ -451,10 +447,7 @@ export default function Checkout() {
     )
   }
 
-  const deliveryHint =
-    deliveryShipping === 0
-      ? 'Frete grátis neste pedido'
-      : `Frete ${formatBRL(SITE.flatShipping)}. Grátis a partir de ${formatBRL(SITE.freeShippingThreshold)}`
+  const deliveryHint = 'Somente em Imbituva - PR. Sem custo de entrega'
 
   return (
     <div className="checkout">
@@ -536,7 +529,7 @@ export default function Checkout() {
                 {
                   value: 'retirada',
                   label: DELIVERY_LABELS.retirada,
-                  hint: `${PICKUP_ADDRESS}. Sem frete`,
+                  hint: PICKUP_ADDRESS,
                   icon: <Store size={20} strokeWidth={1.6} />,
                 },
                 {
@@ -687,18 +680,6 @@ export default function Checkout() {
                 <dd>− {formatBRL(savings)}</dd>
               </div>
             )}
-            <div>
-              <dt>Frete</dt>
-              <dd>
-                {!delivery ? (
-                  <span className="totals__pending">Escolha o recebimento</span>
-                ) : shipping === 0 ? (
-                  <span className="totals__free">{delivery === 'retirada' ? 'Sem frete' : 'Grátis'}</span>
-                ) : (
-                  formatBRL(shipping)
-                )}
-              </dd>
-            </div>
             <div className="totals__total">
               <dt>Total</dt>
               <dd>{formatBRL(total)}</dd>

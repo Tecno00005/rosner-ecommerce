@@ -192,7 +192,7 @@ function ProductCard({ product, priority }: ProductCardProps) {
         <h3 className="pcard__name">
           <Link to={href}>{product.name}</Link>
         </h3>
-        <PriceTag product={product} showInstallments />
+        <PriceTag product={product} />
       </div>
     </article>
   )

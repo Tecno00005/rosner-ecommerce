@@ -59,7 +59,7 @@ export default async function ({ db, anon, admin, check }) {
   )
 
   x = await pedir({ pagamento: 'pix', entrega: 'entrega' })
-  check('entrega abaixo de R$ 599: frete 29,90', !x.res.error && Number(x.venda?.frete) === 29.9 && Number(x.venda?.total) === 129.9, x.res.error?.message || JSON.stringify(x.venda))
+  check('entrega em Imbituva: sem frete', !x.res.error && Number(x.venda?.frete) === 0 && Number(x.venda?.total) === 100, x.res.error?.message || JSON.stringify(x.venda))
   check(
     'entrega: observação informa o recebimento',
     x.venda?.observacao === `Pedido ${x.pedidoSite} feito na loja virtual. Recebimento: Entrega em Imbituva.`,
@@ -67,12 +67,12 @@ export default async function ({ db, anon, admin, check }) {
   )
 
   x = await pedir({ pagamento: 'credito', entrega: 'entrega' }, caro)
-  check('entrega a partir de R$ 599: frete grátis', !x.res.error && Number(x.venda?.frete) === 0 && Number(x.venda?.total) === 700, x.res.error?.message || JSON.stringify(x.venda))
+  check('entrega com pedido alto: sem frete', !x.res.error && Number(x.venda?.frete) === 0 && Number(x.venda?.total) === 700, x.res.error?.message || JSON.stringify(x.venda))
 
   x = await pedir({ pagamento: 'pix', entrega: 'drone' })
-  check("recebimento inválido vira 'entrega' (frete pela regra)", !x.res.error && Number(x.venda?.frete) === 29.9 && /Entrega em Imbituva/.test(x.venda?.observacao || ''), x.res.error?.message || JSON.stringify(x.venda))
+  check("recebimento inválido vira 'entrega' (sem frete)", !x.res.error && Number(x.venda?.frete) === 0 && /Entrega em Imbituva/.test(x.venda?.observacao || ''), x.res.error?.message || JSON.stringify(x.venda))
   x = await pedir({ pagamento: 'pix' })
-  check("sem recebimento: padrão 'entrega'", !x.res.error && Number(x.venda?.frete) === 29.9, x.res.error?.message || JSON.stringify(x.venda))
+  check("sem recebimento: padrão 'entrega'", !x.res.error && Number(x.venda?.frete) === 0, x.res.error?.message || JSON.stringify(x.venda))
 
   x = await pedir({ pagamento: 'pix', entrega: 'retirada', frete: 999, observacao: 'hack', desconto: 50, canal: 'loja_fisica' })
   check(
