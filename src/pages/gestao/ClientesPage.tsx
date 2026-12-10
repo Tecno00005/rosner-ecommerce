@@ -15,6 +15,7 @@ import {
   StatusBadge,
 } from '@/components/gestao/ui'
 import { useToast } from '@/context/ToastContext'
+import { vendaLiquida } from '@/gestao/analytics'
 import { mensagemErro, useDadosGestao, useGestao } from '@/gestao/data/GestaoContext'
 import { formatarDataBR, ROTULO_CANAL, ROTULO_PAGAMENTO } from '@/gestao/data/format'
 import type { Cliente, ClienteInput, Venda } from '@/gestao/data/types'
@@ -46,8 +47,9 @@ function resumirPorCliente(vendas: Venda[]): Map<string, Resumo> {
     const r = mapa.get(v.clienteId) ?? { ...RESUMO_VAZIO, vendas: [] }
     r.vendas.push(v)
     if (v.status !== 'cancelada') {
+      // trocas/devoluções: só o valor líquido conta (venda devolvida por inteiro vale 0)
       r.compras++
-      r.total += v.total
+      r.total += vendaLiquida(v)?.total ?? 0
       if (!r.ultima || v.data > r.ultima) r.ultima = v.data
     }
     mapa.set(v.clienteId, r)

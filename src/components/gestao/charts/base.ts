@@ -43,6 +43,7 @@ export const COR_PAGAMENTO: Record<Pagamento, string> = {
   debito: COR_SERIE[2],
   dinheiro: COR_SERIE[3],
   boleto: COR_SERIE[4],
+  crediario: 'var(--gst-serie-6)',
   outro: COR_OUTROS,
 }
 

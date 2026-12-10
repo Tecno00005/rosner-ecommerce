@@ -57,10 +57,14 @@ const SECTIONS: InstSection[] = [
     blocks: [
       h('Prazo e condições'),
       p(
-        'Você pode pedir a troca ou a devolução em até 7 dias corridos a partir do recebimento do produto. Para isso, a peça precisa estar:',
+        `Você pode pedir a troca ou a devolução em até ${SITE.exchangeDays} dias corridos a partir do recebimento do produto. Para isso, a peça precisa estar:`,
       ),
       ul('sem marcas de uso;', 'sem avarias.'),
       p('Essas condições valem para trocas por tamanho, cor ou gosto e não limitam o direito de arrependimento descrito abaixo.'),
+      h('Troca por outro produto'),
+      p(
+        'Na troca por um produto de valor maior, você paga só a diferença. Se o novo produto custar menos, a diferença vira um vale-presente para a próxima compra.',
+      ),
       h('Direito de arrependimento'),
       p(
         'Nas compras feitas pelo site, você pode desistir da compra em até 7 dias corridos a contar do recebimento, sem precisar justificar, conforme o art. 49 do Código de Defesa do Consumidor (Lei 8.078/1990). Nesse caso, você escolhe entre o reembolso do valor pago ou a troca por outro produto ou vale-compra.',

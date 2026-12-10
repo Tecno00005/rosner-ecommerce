@@ -373,6 +373,7 @@ function validarProduto(input: ProdutoInput, classificacoes: Classificacao[]): P
     ativo: input.ativo !== false,
     destaque: !!input.destaque,
     novidade: !!input.novidade,
+    seloUltimas: !!input.seloUltimas,
     genero: GENEROS.includes(input.genero) ? input.genero : 'masculino',
     tamanhos: limparLista(input.tamanhos),
     cores: limparLista(input.cores),
@@ -585,6 +586,7 @@ export function criarLocalSource(): GestaoDataSource {
         const produto: ProdutoGestao = {
           id,
           ...dados,
+          seloUltimas: !!dados.seloUltimas,
           slug: `${slugify(dados.nome) || 'produto'}-${id}`,
           imagens: [],
           arquivosImagem: [],
@@ -615,6 +617,7 @@ export function criarLocalSource(): GestaoDataSource {
           ativo: atual.ativo,
           destaque: atual.destaque,
           novidade: atual.novidade,
+          seloUltimas: atual.seloUltimas,
           genero: atual.genero,
           tamanhos: atual.tamanhos,
           cores: atual.cores,
@@ -724,6 +727,16 @@ export function criarLocalSource(): GestaoDataSource {
         const data = /^\d{4}-\d{2}-\d{2}$/.test(input.data ?? '') ? input.data : hojeISO()
         if (!CANAIS.includes(input.canal)) throw new ErroGestao('Canal de venda inválido.', 400)
         if (!PAGAMENTOS.includes(input.pagamento)) throw new ErroGestao('Forma de pagamento inválida.', 400)
+        // crediário (só Gestão): data programada de recebimento obrigatória
+        let recebimentoPrevisto: string | null = null
+        if (input.pagamento === 'crediario') {
+          if (input.canal === 'site') throw new ErroGestao('Forma de pagamento inválida.', 400)
+          recebimentoPrevisto = /^\d{4}-\d{2}-\d{2}$/.test(input.recebimentoPrevisto ?? '') ? input.recebimentoPrevisto! : null
+          if (!recebimentoPrevisto) throw new ErroGestao('Crediário: informe a data programada de recebimento.', 400)
+          if (recebimentoPrevisto < data) {
+            throw new ErroGestao('Crediário: a data de recebimento não pode ser anterior à data da venda.', 400)
+          }
+        }
         if (!Array.isArray(input.itens) || input.itens.length < 1) {
           throw new ErroGestao('Adicione pelo menos um item à venda.', 400)
         }
@@ -828,6 +841,8 @@ export function criarLocalSource(): GestaoDataSource {
           atualizadoEm: agora,
           itens,
           baixas,
+          recebimentoPrevisto,
+          recebido: input.pagamento !== 'crediario',
         }
         estado.vendas.push(venda)
         return paraVenda(venda)

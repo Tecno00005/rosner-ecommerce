@@ -20,9 +20,15 @@ import {
   type Configuracoes,
   type GestaoDataSource,
   type GradeCorInput,
+  type ItemDevolvido,
+  type Pagamento,
   type ProdutoGestao,
   type ProdutoInput,
+  type ResultadoTroca,
   type StatusFonte,
+  type TrocaDevolucao,
+  type TrocaInput,
+  type Vale,
   type VendaCRM,
   type VendaInput,
   type VendaItemCRM,
@@ -74,8 +80,9 @@ async function executar<T>(
 async function comFallbackGrade<T>(
   consulta: (colunas: string) => PromiseLike<{ data: unknown; error: unknown }>,
 ): Promise<{ data: unknown; error: unknown }> {
-  const r = await consulta(colunasVwProdutos())
-  if (r.error && ehColunaGradeInexistente(r.error)) return consulta(colunasVwProdutos())
+  let r = await consulta(colunasVwProdutos())
+  // até 2 colunas novas podem faltar (grade, selo_ultimas): tenta de novo sem cada uma
+  for (let i = 0; i < 2 && r.error && ehColunaGradeInexistente(r.error); i++) r = await consulta(colunasVwProdutos())
   return r as { data: T; error: unknown }
 }
 
@@ -177,6 +184,7 @@ interface LinhaVendaItem {
   total: number | string
   tamanho: string
   cor: string
+  qtd_devolvida?: number
 }
 interface LinhaVenda {
   id: number
@@ -195,6 +203,39 @@ interface LinhaVenda {
   criado_em: string
   atualizado_em: string
   venda_itens: LinhaVendaItem[] | null
+  recebimento_previsto?: string | null
+  recebido?: boolean
+  valor_devolvido?: number | string
+  troca_origem_id?: number | null
+  credito_troca?: number | string
+}
+interface LinhaTroca {
+  id: number
+  tipo: string
+  data: string
+  venda_id: number
+  venda_nova_id: number | null
+  cliente_nome: string
+  valor_devolvido: number | string
+  valor_novo: number | string
+  diferenca: number | string
+  resolucao: string
+  vale_id: number | null
+  itens: unknown
+  motivo: string
+  criado_em: string
+}
+interface LinhaVale {
+  id: number
+  codigo: string
+  tipo: string
+  valor: number | string
+  status: string
+  cliente_nome: string
+  venda_origem_id: number | null
+  observacao: string
+  usado_em: string | null
+  criado_em: string
 }
 interface LinhaConfiguracoes {
   mostrar_demonstrativos: boolean
@@ -203,10 +244,20 @@ interface LinhaConfiguracoes {
 }
 
 const COLUNAS_CLIENTE = 'id,nome,email,telefone,cidade,uf,observacao,cadastrado_em,atualizado_em'
-const COLUNAS_VENDA =
+const COLUNAS_VENDA_BASE =
   'id,data,cliente_id,cliente_nome,canal,pagamento,status,subtotal,desconto,frete,total,pedido_site,' +
   'observacao,criado_em,atualizado_em,' +
   'venda_itens(item,produto_codigo,produto_nome,categoria,quantidade,preco_unitario,total,tamanho,cor)'
+/** + crediário, recebimento, devoluções e trocas (migração 20261210000000_fase4_vendas_trocas.sql). */
+const COLUNAS_VENDA =
+  'id,data,cliente_id,cliente_nome,canal,pagamento,status,subtotal,desconto,frete,total,pedido_site,' +
+  'observacao,criado_em,atualizado_em,recebimento_previsto,recebido,valor_devolvido,troca_origem_id,credito_troca,' +
+  'venda_itens(item,produto_codigo,produto_nome,categoria,quantidade,preco_unitario,total,tamanho,cor,qtd_devolvida)'
+const COLUNAS_TROCA =
+  'id,tipo,data,venda_id,venda_nova_id,cliente_nome,valor_devolvido,valor_novo,diferenca,resolucao,vale_id,itens,motivo,criado_em'
+const COLUNAS_VALE = 'id,codigo,tipo,valor,status,cliente_nome,venda_origem_id,observacao,usado_em,criado_em'
+const MENSAGEM_SEM_FASE4 =
+  'O banco na nuvem ainda não tem trocas e devoluções (falta aplicar a migração da Fase 4).'
 const COLUNAS_CONFIG = 'mostrar_demonstrativos,estoque_minimo,ultima_publicacao'
 
 const num = (v: unknown): number => {
@@ -241,6 +292,7 @@ function vendaCrmDaLinha(l: LinhaVenda): VendaCRM {
       total: num(i.total),
       tamanho: i.tamanho ?? '',
       cor: i.cor ?? '',
+      qtdDevolvida: num(i.qtd_devolvida),
     }))
     .sort((a, b) => a.item - b.item)
   return {
@@ -260,7 +312,78 @@ function vendaCrmDaLinha(l: LinhaVenda): VendaCRM {
     criadoEm: dataHoraLocal(l.criado_em),
     atualizadoEm: dataHoraLocal(l.atualizado_em),
     itens,
+    recebimentoPrevisto: l.recebimento_previsto ? String(l.recebimento_previsto).slice(0, 10) : null,
+    recebido: l.recebido !== false,
+    valorDevolvido: num(l.valor_devolvido),
+    trocaOrigemId: l.troca_origem_id == null ? null : num(l.troca_origem_id),
+    creditoTroca: num(l.credito_troca),
   }
+}
+
+const TIPOS_RESOLUCAO = ['reembolso', 'vale_presente', 'desconto', 'pagamento_pendente', 'pago', 'sem_diferenca'] as const
+
+function itensDevolvidos(bruto: unknown): ItemDevolvido[] {
+  return (Array.isArray(bruto) ? bruto : [])
+    .filter((i): i is Record<string, unknown> => !!i && typeof i === 'object')
+    .map((i) => ({
+      item: num(i.item),
+      produtoId: produtoIdDoCodigo(String(i.produtoId ?? '')),
+      produtoNome: String(i.produtoNome ?? ''),
+      quantidade: num(i.quantidade),
+      precoUnitario: num(i.precoUnitario),
+      total: num(i.total),
+      tamanho: String(i.tamanho ?? ''),
+      cor: String(i.cor ?? ''),
+    }))
+}
+
+/** '12' → 'crm-12' (mesmo id do ProdutoGestao); códigos avulsos ficam como estão. */
+const produtoIdDoCodigo = (c: string): string => (/^\d+$/.test(c) ? `crm-${c}` : c)
+
+function trocaDaLinha(l: LinhaTroca): TrocaDevolucao {
+  const resolucao = (TIPOS_RESOLUCAO as readonly string[]).includes(l.resolucao)
+    ? (l.resolucao as TrocaDevolucao['resolucao'])
+    : 'reembolso'
+  return {
+    id: String(l.id),
+    tipo: l.tipo === 'troca' ? 'troca' : 'devolucao',
+    data: String(l.data ?? '').slice(0, 10),
+    vendaId: String(l.venda_id),
+    vendaNovaId: l.venda_nova_id == null ? null : String(l.venda_nova_id),
+    clienteNome: l.cliente_nome ?? '',
+    valorDevolvido: num(l.valor_devolvido),
+    valorNovo: num(l.valor_novo),
+    diferenca: num(l.diferenca),
+    resolucao,
+    valeId: l.vale_id == null ? null : String(l.vale_id),
+    itens: itensDevolvidos(l.itens),
+    motivo: l.motivo ?? '',
+    criadoEm: dataHoraLocal(l.criado_em),
+  }
+}
+
+function valeDaLinha(l: LinhaVale): Vale {
+  return {
+    id: String(l.id),
+    codigo: l.codigo,
+    tipo: l.tipo === 'desconto' ? 'desconto' : 'vale_presente',
+    valor: num(l.valor),
+    status: l.status === 'usado' || l.status === 'cancelado' ? l.status : 'ativo',
+    clienteNome: l.cliente_nome ?? '',
+    vendaOrigemId: l.venda_origem_id == null ? null : String(l.venda_origem_id),
+    observacao: l.observacao ?? '',
+    usadoEm: l.usado_em ? dataHoraLocal(l.usado_em) : null,
+    criadoEm: dataHoraLocal(l.criado_em),
+  }
+}
+
+/** Mensagem traduzida de coluna/tabela inexistente (banco sem a migração da Fase 4). */
+const ERRO_ESTRUTURA_ANTIGA = /does not exist|could not find|não existe/i
+
+/** Tabela/coluna da Fase 4 inexistente (migração ainda não aplicada)? */
+const semFase4 = (erro: unknown): boolean => {
+  const c = erro && typeof erro === 'object' ? (erro as { code?: unknown }).code : undefined
+  return c === '42703' || c === '42P01' || c === 'PGRST200' || c === 'PGRST202' || c === 'PGRST205'
 }
 
 function configuracoesDaLinha(l: LinhaConfiguracoes | null): Configuracoes {
@@ -418,6 +541,8 @@ export function criarSupabaseSource(): GestaoDataSource {
     if (criando || input.ativo !== undefined) col.ativo = input.ativo !== false
     if (criando || input.destaque !== undefined) col.destaque = input.destaque === true
     if (criando || input.novidade !== undefined) col.novidade = input.novidade === true
+    // selo manual "Últimas unidades" (coluna da Fase 4): só é enviado quando informado
+    if (input.seloUltimas !== undefined) col.selo_ultimas = input.seloUltimas === true
     if (criando || input.genero !== undefined) {
       const genero = String(input.genero ?? 'masculino').trim().toLowerCase()
       if (!['masculino', 'feminino', 'unissex'].includes(genero)) {
@@ -778,14 +903,23 @@ export function criarSupabaseSource(): GestaoDataSource {
     async listarVendas() {
       const sb = await obterCliente()
       // mesma ordem do CRM: data mais recente primeiro; no mesmo dia, id maior primeiro
-      const linhas = await paginar<LinhaVenda>((de, ate) =>
-        sb
-          .from('vendas')
-          .select(COLUNAS_VENDA)
-          .order('data', { ascending: false })
-          .order('id', { ascending: false })
-          .range(de, ate),
-      )
+      const ler = (colunas: string) =>
+        paginar<LinhaVenda>((de, ate) =>
+          sb
+            .from('vendas')
+            .select(colunas)
+            .order('data', { ascending: false })
+            .order('id', { ascending: false })
+            .range(de, ate),
+        )
+      let linhas: LinhaVenda[]
+      try {
+        linhas = await ler(COLUNAS_VENDA)
+      } catch (e) {
+        // migração da Fase 4 ainda não aplicada: lê sem as colunas novas
+        if (!(e instanceof ErroGestao) || !ERRO_ESTRUTURA_ANTIGA.test(e.message)) throw e
+        linhas = await ler(COLUNAS_VENDA_BASE)
+      }
       return linhas.map((l) => vendaDoCrm(vendaCrmDaLinha(l)))
     },
 
@@ -800,6 +934,7 @@ export function criarSupabaseSource(): GestaoDataSource {
         frete: input.frete,
         observacao: input.observacao,
         pedidoSite: input.pedidoSite || undefined,
+        ...(input.pagamento === 'crediario' ? { recebimentoPrevisto: input.recebimentoPrevisto } : {}),
         itens: input.itens.map((i) => {
           const demo = DEMOS_POR_ID.get(i.produtoId)
           const gDemo = demo ? demoParaGestao(demo) : null
@@ -819,6 +954,92 @@ export function criarSupabaseSource(): GestaoDataSource {
       const venda = await executar<VendaCRM | null>(() => sb.rpc('registrar_venda', { p_venda: corpo }))
       if (!venda || typeof venda !== 'object') throw new ErroGestao('Resposta inesperada do banco na nuvem.', 0)
       return vendaDoCrm(venda)
+    },
+
+    async listarTrocas() {
+      const sb = await obterCliente()
+      try {
+        const linhas = await paginar<LinhaTroca>((de, ate) =>
+          sb.from('trocas').select(COLUNAS_TROCA).order('data', { ascending: false }).order('id', { ascending: false }).range(de, ate),
+        )
+        return linhas.map(trocaDaLinha)
+      } catch (e) {
+        if (e instanceof ErroGestao && ERRO_ESTRUTURA_ANTIGA.test(e.message)) throw new ErroGestao(MENSAGEM_SEM_FASE4, 501)
+        throw e
+      }
+    },
+
+    async registrarTrocaDevolucao(input: TrocaInput): Promise<ResultadoTroca> {
+      const vendaId = idNumerico(input.vendaId, 'Venda')
+      const corpo = {
+        tipo: input.tipo,
+        vendaId,
+        motivo: limparTexto(input.motivo).slice(0, 300),
+        itens: input.itens.map((i) => ({ item: i.item, quantidade: i.quantidade })),
+        ...(input.resolucao ? { resolucao: input.resolucao } : {}),
+        ...(input.tipo === 'troca'
+          ? {
+              pagamentoDiferenca: input.pagamentoDiferenca ?? 'pendente',
+              ...(input.pagamentoDiferenca === 'crediario' ? { recebimentoPrevisto: input.recebimentoPrevisto } : {}),
+              novos: (input.novos ?? []).map((i) => ({
+                produtoId: produtoIdParaCrm(i.produtoId),
+                quantidade: i.quantidade,
+                precoUnitario: i.precoUnitario,
+                produtoNome: i.produtoNome,
+                categoria: i.categoria,
+                tamanho: i.tamanho,
+                cor: i.cor,
+              })),
+            }
+          : {}),
+      }
+      const sb = await obterCliente()
+      const r = await executar<Record<string, unknown> | null>(() => sb.rpc('registrar_troca_devolucao', { p: corpo }), {
+        PGRST202: [MENSAGEM_SEM_FASE4, 501],
+      })
+      if (!r || typeof r !== 'object') throw new ErroGestao('Resposta inesperada do banco na nuvem.', 0)
+      return {
+        troca: trocaDaLinha(r.troca as LinhaTroca),
+        venda: vendaDoCrm(r.venda as VendaCRM),
+        vendaNova: r.vendaNova ? vendaDoCrm(r.vendaNova as VendaCRM) : null,
+        vale: r.vale ? valeDaLinha(r.vale as LinhaVale) : null,
+      }
+    },
+
+    async marcarRecebido(vendaId: string, pagamento?: Pagamento) {
+      const n = idNumerico(vendaId, 'Venda')
+      const sb = await obterCliente()
+      const venda = await executar<VendaCRM | null>(
+        () => sb.rpc('marcar_recebido', { p_id: n, p_pagamento: pagamento ?? null }),
+        { PGRST202: [MENSAGEM_SEM_FASE4, 501] },
+      )
+      if (!venda || typeof venda !== 'object') throw new ErroGestao('Venda não encontrada.', 404)
+      return vendaDoCrm(venda)
+    },
+
+    async listarVales() {
+      const sb = await obterCliente()
+      let r: { data: unknown; error: unknown }
+      try {
+        r = await sb.from('vales').select(COLUNAS_VALE).order('id', { ascending: false }).limit(1000)
+      } catch (e) {
+        throw traduzirErroSupabase(e)
+      }
+      if (r.error) {
+        if (semFase4(r.error)) throw new ErroGestao(MENSAGEM_SEM_FASE4, 501)
+        throw traduzirErroSupabase(r.error)
+      }
+      return ((r.data as LinhaVale[] | null) ?? []).map(valeDaLinha)
+    },
+
+    async alterarVale(id, status) {
+      const n = idNumerico(id, 'Venda')
+      const sb = await obterCliente()
+      const linha = await executar<LinhaVale | null>(() => sb.rpc('alterar_vale', { p_id: n, p_status: status }), {
+        PGRST202: [MENSAGEM_SEM_FASE4, 501],
+      })
+      if (!linha) throw new ErroGestao('Vale não encontrado.', 404)
+      return valeDaLinha(linha)
     },
 
     async cancelarVenda(id) {

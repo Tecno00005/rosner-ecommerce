@@ -17,6 +17,7 @@ export const ROTULO_PAGAMENTO: Record<Pagamento, string> = {
   debito: 'Cartão de débito',
   dinheiro: 'Dinheiro',
   boleto: 'Boleto',
+  crediario: 'Crediário',
   outro: 'Outro',
 }
 
@@ -40,7 +41,7 @@ export const ROTULO_GENERO: Record<Genero, string> = {
 }
 
 export const CANAIS: Canal[] = ['site', 'loja_fisica', 'whatsapp', 'instagram', 'outro']
-export const PAGAMENTOS: Pagamento[] = ['pix', 'credito', 'debito', 'dinheiro', 'boleto', 'outro']
+export const PAGAMENTOS: Pagamento[] = ['pix', 'credito', 'debito', 'dinheiro', 'boleto', 'crediario', 'outro']
 export const GENEROS: Genero[] = ['masculino', 'feminino', 'unissex']
 
 /* ───────────── Datas (sempre no fuso local, como o CRM) ───────────── */

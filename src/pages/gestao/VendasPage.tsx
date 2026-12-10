@@ -1,4 +1,4 @@
-import { Ban, Download, Eye, Plus, Search } from 'lucide-react'
+import { Ban, CircleDollarSign, Download, Eye, Plus, Repeat, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FiltroPeriodo, usePeriodoNaUrl } from '@/components/gestao/charts'
@@ -32,6 +32,30 @@ const POR_PAGINA = 50
 const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
 const plural = (n: number, um: string, varios: string) => `${inteiro.format(n)} ${n === 1 ? um : varios}`
 const qtdItens = (v: Venda) => v.itens.reduce((s, i) => s + i.quantidade, 0)
+/** Valor ainda a receber (crediário ou ordem de pagamento de troca), já sem o crédito da troca. */
+const aReceber = (v: Venda) => (v.status === 'concluida' && v.recebido === false ? Math.max(0, v.total - (v.creditoTroca ?? 0)) : 0)
+const restaDevolver = (v: Venda) => v.itens.some((i) => i.quantidade > (i.qtdDevolvida ?? 0))
+/** Formas aceitas ao receber uma ordem de pagamento em aberto (crediário não: exige data). */
+const FORMAS_RECEBIMENTO: Pagamento[] = ['pix', 'credito', 'debito', 'dinheiro', 'boleto', 'outro']
+
+/** Selos extras da venda: a receber, devolução, troca. */
+function SelosVenda({ venda: v }: { venda: Venda }) {
+  const devolvido = v.valorDevolvido ?? 0
+  const tudoDevolvido = v.itens.length > 0 && v.itens.every((i) => (i.qtdDevolvida ?? 0) >= i.quantidade)
+  return (
+    <>
+      {aReceber(v) > 0 && (
+        <StatusBadge tom="alerta" title={v.recebimentoPrevisto ? `Recebimento programado: ${formatarDataBR(v.recebimentoPrevisto)}` : 'Ordem de pagamento em aberto'}>
+          {v.recebimentoPrevisto ? `A receber ${formatarDataBR(v.recebimentoPrevisto)}` : 'Pagamento em aberto'}
+        </StatusBadge>
+      )}
+      {devolvido > 0 && v.status === 'concluida' && (
+        <StatusBadge tom="neutro">{tudoDevolvido ? 'Devolvida' : `Devolvido ${formatBRL(devolvido)}`}</StatusBadge>
+      )}
+      {v.trocaOrigemId && <StatusBadge tom="info">Troca da {v.trocaOrigemId}</StatusBadge>}
+    </>
+  )
+}
 
 /** Baixa um texto como arquivo (Blob + URL temporária, revogada em seguida). */
 function baixarArquivo(nome: string, conteudo: string, tipo: string) {
@@ -109,6 +133,24 @@ export default function VendasPage() {
   const [confirmando, setConfirmando] = useState(false)
   const [cancelando, setCancelando] = useState(false)
   const [erroCancelar, setErroCancelar] = useState<string | null>(null)
+  const [formaRecebida, setFormaRecebida] = useState<Pagamento>('pix')
+  const [recebendo, setRecebendo] = useState(false)
+  const [erroReceber, setErroReceber] = useState<string | null>(null)
+
+  async function marcarRecebido(v: Venda) {
+    if (!fonte.marcarRecebido) return
+    setRecebendo(true)
+    setErroReceber(null)
+    try {
+      await fonte.marcarRecebido(v.id, v.pagamento === 'crediario' ? undefined : formaRecebida)
+      alterou()
+      show({ title: 'Recebimento registrado', message: `Venda ${v.id} · ${formatBRL(aReceber(v))} recebido.`, tone: 'success' })
+    } catch (e) {
+      setErroReceber(mensagemErro(e))
+    } finally {
+      setRecebendo(false)
+    }
+  }
 
   function exportarCSV() {
     if (!filtradas.length) return
@@ -337,7 +379,10 @@ export default function VendasPage() {
                             </strong>
                           </td>
                           <td data-label="Status">
-                            <StatusBadge status={v.status} />
+                            <span className="gst-venda-selos">
+                              <StatusBadge status={v.status} />
+                              <SelosVenda venda={v} />
+                            </span>
                           </td>
                           <td className="gst-actions-col">
                             <div className="gst-row-actions">
@@ -376,7 +421,7 @@ export default function VendasPage() {
         descricao={
           selecionada && (
             <>
-              {formatarDataBR(selecionada.data)} · <StatusBadge status={selecionada.status} />
+              {formatarDataBR(selecionada.data)} · <StatusBadge status={selecionada.status} /> <SelosVenda venda={selecionada} />
             </>
           )
         }
@@ -385,6 +430,14 @@ export default function VendasPage() {
         rodape={
           selecionada && (
             <>
+              {selecionada.status === 'concluida' && fonte.registrarTrocaDevolucao && restaDevolver(selecionada) && (
+                <Botao
+                  icone={<Repeat size={15} aria-hidden />}
+                  to={`/gestao/trocas?venda=${encodeURIComponent(selecionada.id)}`}
+                >
+                  Troca / devolução
+                </Botao>
+              )}
               {selecionada.status === 'concluida' && (
                 <Botao
                   variante="perigo"
@@ -405,6 +458,39 @@ export default function VendasPage() {
         }
       >
         {selecionada && <DetalheVenda venda={selecionada} />}
+        {selecionada && aReceber(selecionada) > 0 && fonte.marcarRecebido && (
+          <div className="gst-venda-receber">
+            <p>
+              <CircleDollarSign size={16} aria-hidden />{' '}
+              <strong>{formatBRL(aReceber(selecionada))}</strong>{' '}
+              {selecionada.pagamento === 'crediario'
+                ? `a receber no crediário${selecionada.recebimentoPrevisto ? ` em ${formatarDataBR(selecionada.recebimentoPrevisto)}` : ''}.`
+                : 'em aberto (diferença de troca).'}
+            </p>
+            <div className="gst-venda-receber__acoes">
+              {selecionada.pagamento !== 'crediario' && (
+                <label>
+                  <span className="sr-only">Forma de pagamento recebida</span>
+                  <select className="gst-select" value={formaRecebida} onChange={(e) => setFormaRecebida(e.target.value as Pagamento)}>
+                    {FORMAS_RECEBIMENTO.map((p) => (
+                      <option key={p} value={p}>
+                        {ROTULO_PAGAMENTO[p]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <Botao variante="primario" carregando={recebendo} onClick={() => marcarRecebido(selecionada)}>
+                Marcar como recebido
+              </Botao>
+            </div>
+            {erroReceber && (
+              <p className="gst-venda-erro" role="alert">
+                {erroReceber}
+              </p>
+            )}
+          </div>
+        )}
       </Modal>
 
       <ConfirmModal
@@ -463,8 +549,27 @@ function DetalheVenda({ venda: v }: { venda: Venda }) {
         </div>
         <div>
           <dt>Pagamento</dt>
-          <dd>{ROTULO_PAGAMENTO[v.pagamento] ?? v.pagamento}</dd>
+          <dd>
+            {v.trocaOrigemId && v.recebido === false && v.pagamento === 'outro'
+              ? 'A definir (em aberto)'
+              : (ROTULO_PAGAMENTO[v.pagamento] ?? v.pagamento)}
+          </dd>
         </div>
+        {v.recebimentoPrevisto && (
+          <div>
+            <dt>Recebimento programado</dt>
+            <dd>
+              {formatarDataBR(v.recebimentoPrevisto)}
+              {v.recebido === false ? ' · a receber' : ' · recebido'}
+            </dd>
+          </div>
+        )}
+        {v.trocaOrigemId && (
+          <div>
+            <dt>Origem</dt>
+            <dd>Troca da venda {v.trocaOrigemId}</dd>
+          </div>
+        )}
         {v.pedidoSite && (
           <div>
             <dt>Pedido do site</dt>
@@ -520,7 +625,10 @@ function DetalheVenda({ venda: v }: { venda: Venda }) {
                   </span>
                 </td>
                 <td>{[i.tamanho, i.cor].filter(Boolean).join(' · ') || '-'}</td>
-                <td className="gst-num">{inteiro.format(i.quantidade)}</td>
+                <td className="gst-num">
+                  {inteiro.format(i.quantidade)}
+                  {(i.qtdDevolvida ?? 0) > 0 && <span className="gst-venda-sub"> ({inteiro.format(i.qtdDevolvida ?? 0)} devolvido)</span>}
+                </td>
                 <td className="gst-num">{formatBRL(i.precoUnitario)}</td>
                 <td className="gst-num">{formatBRL(i.total)}</td>
               </tr>
@@ -548,6 +656,24 @@ function DetalheVenda({ venda: v }: { venda: Venda }) {
           <dt>Total</dt>
           <dd>{formatBRL(v.total)}</dd>
         </div>
+        {(v.creditoTroca ?? 0) > 0 && (
+          <div>
+            <dt>Pago com crédito da troca</dt>
+            <dd>− {formatBRL(v.creditoTroca ?? 0)}</dd>
+          </div>
+        )}
+        {(v.valorDevolvido ?? 0) > 0 && (
+          <>
+            <div>
+              <dt>Devolvido (troca/devolução)</dt>
+              <dd>− {formatBRL(v.valorDevolvido ?? 0)}</dd>
+            </div>
+            <div>
+              <dt>Líquido no faturamento</dt>
+              <dd>{formatBRL(Math.max(0, v.total - (v.valorDevolvido ?? 0)))}</dd>
+            </div>
+          </>
+        )}
       </dl>
       {v.status === 'cancelada' && (
         <p className="gst-venda-aviso">Venda cancelada. Não entra no faturamento nem nos rankings.</p>

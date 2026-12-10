@@ -49,6 +49,8 @@ export interface Product {
   isNew?: boolean
   /** Peça da curadoria "The Rosner Selection" */
   selection?: boolean
+  /** Selo "Últimas unidades" (marcado manualmente no cadastro da Gestão) */
+  lastUnits?: boolean
   /** Estoque FICTÍCIO (demonstração) */
   stock: number
   sizeLabel?: string

@@ -6,7 +6,8 @@
 export type ModoFonte = 'crm' | 'local' | 'supabase'
 export type Genero = 'masculino' | 'feminino' | 'unissex'
 export type Canal = 'site' | 'loja_fisica' | 'whatsapp' | 'instagram' | 'outro'
-export type Pagamento = 'pix' | 'credito' | 'debito' | 'dinheiro' | 'boleto' | 'outro'
+/** 'crediario' só existe na Gestão (venda manual), nunca na loja virtual. */
+export type Pagamento = 'pix' | 'credito' | 'debito' | 'dinheiro' | 'boleto' | 'crediario' | 'outro'
 export type StatusVenda = 'concluida' | 'cancelada'
 /** 'nuvem' = produto cadastrado no banco na nuvem (Supabase) */
 export type OrigemProduto = 'crm' | 'publicado' | 'demonstrativo' | 'local' | 'nuvem'
@@ -31,6 +32,8 @@ export interface ProdutoGestao {
   ativo: boolean
   destaque: boolean
   novidade: boolean
+  /** Selo "Últimas unidades" na vitrine (marcado manualmente no cadastro) */
+  seloUltimas: boolean
   genero: Genero
   tamanhos: string[]
   cores: string[]
@@ -100,6 +103,8 @@ export interface ProdutoInput {
   ativo: boolean
   destaque: boolean
   novidade: boolean
+  /** Selo "Últimas unidades" (opcional: fontes sem a coluna ignoram) */
+  seloUltimas?: boolean
   genero: Genero
   tamanhos: string[]
   cores: string[]
@@ -120,6 +125,8 @@ export interface Cliente {
 export type ClienteInput = Pick<Cliente, 'nome' | 'email' | 'telefone' | 'cidade' | 'uf' | 'observacao'>
 
 export interface VendaItem {
+  /** Nº do item na venda (1, 2, …) — usado por trocas/devoluções */
+  item?: number
   /** id do ProdutoGestao ('crm-12', 'rsn-012', 'loc-3') */
   produtoId: string
   produtoNome: string
@@ -129,6 +136,8 @@ export interface VendaItem {
   total: number
   tamanho: string
   cor: string
+  /** Unidades já devolvidas por troca/devolução */
+  qtdDevolvida?: number
 }
 
 export interface Venda {
@@ -150,6 +159,16 @@ export interface Venda {
   criadoEm: string
   atualizadoEm: string
   itens: VendaItem[]
+  /** Crediário: data programada de recebimento (YYYY-MM-DD) */
+  recebimentoPrevisto?: string | null
+  /** false = valor ainda a receber (crediário ou ordem de pagamento de troca em aberto) */
+  recebido?: boolean
+  /** Valor já devolvido por trocas/devoluções (sai do faturamento) */
+  valorDevolvido?: number
+  /** Venda criada por uma troca: id da venda original */
+  trocaOrigemId?: string | null
+  /** Venda de troca: parte do total paga com o crédito dos itens devolvidos */
+  creditoTroca?: number
 }
 
 export interface VendaInput {
@@ -163,6 +182,8 @@ export interface VendaInput {
   frete: number
   observacao: string
   pedidoSite?: string
+  /** Obrigatório quando pagamento = 'crediario' (YYYY-MM-DD) */
+  recebimentoPrevisto?: string
   itens: Array<{
     produtoId: string
     quantidade: number
@@ -232,6 +253,81 @@ export interface GestaoDataSource {
   gerarDadosExemplo?(): Promise<{ vendas: number; clientes: number }>
   /** Só local */
   limparDadosLocais?(): Promise<void>
+  /** Só banco na nuvem: trocas e devoluções */
+  listarTrocas?(): Promise<TrocaDevolucao[]>
+  registrarTrocaDevolucao?(input: TrocaInput): Promise<ResultadoTroca>
+  /** Só banco na nuvem: crediário/ordem de pagamento recebidos */
+  marcarRecebido?(vendaId: string, pagamento?: Pagamento): Promise<Venda>
+  listarVales?(): Promise<Vale[]>
+  alterarVale?(id: string, status: StatusVale): Promise<Vale>
+}
+
+/* ───────────── Trocas e devoluções (banco na nuvem) ───────────── */
+
+export type TipoTroca = 'devolucao' | 'troca'
+export type ResolucaoTroca = 'reembolso' | 'vale_presente' | 'desconto' | 'pagamento_pendente' | 'pago' | 'sem_diferenca'
+export type StatusVale = 'ativo' | 'usado' | 'cancelado'
+
+export interface ItemDevolvido {
+  item: number
+  produtoId: string
+  produtoNome: string
+  quantidade: number
+  precoUnitario: number
+  total: number
+  tamanho: string
+  cor: string
+}
+
+export interface TrocaDevolucao {
+  id: string
+  tipo: TipoTroca
+  data: string
+  vendaId: string
+  vendaNovaId: string | null
+  clienteNome: string
+  valorDevolvido: number
+  valorNovo: number
+  /** valorNovo − valorDevolvido (> 0: cliente paga; < 0: crédito do cliente) */
+  diferenca: number
+  resolucao: ResolucaoTroca
+  valeId: string | null
+  itens: ItemDevolvido[]
+  motivo: string
+  criadoEm: string
+}
+
+export interface Vale {
+  id: string
+  codigo: string
+  tipo: 'vale_presente' | 'desconto'
+  valor: number
+  status: StatusVale
+  clienteNome: string
+  vendaOrigemId: string | null
+  observacao: string
+  usadoEm: string | null
+  criadoEm: string
+}
+
+export interface TrocaInput {
+  tipo: TipoTroca
+  vendaId: string
+  itens: Array<{ item: number; quantidade: number }>
+  motivo: string
+  /** devolução: reembolso | vale_presente; troca com crédito sobrando: vale_presente | desconto */
+  resolucao?: 'reembolso' | 'vale_presente' | 'desconto'
+  novos?: VendaInput['itens']
+  /** troca com diferença a pagar: 'pendente' = ordem de pagamento em aberto */
+  pagamentoDiferenca?: Pagamento | 'pendente'
+  recebimentoPrevisto?: string
+}
+
+export interface ResultadoTroca {
+  troca: TrocaDevolucao
+  venda: Venda
+  vendaNova: Venda | null
+  vale: Vale | null
 }
 
 /** Erro "amigável" da camada de dados: `message` já pode ser exibida ao usuário. */
@@ -262,6 +358,8 @@ export interface ProdutoCRM {
   ativo: boolean
   destaque: boolean
   novidade: boolean
+  /** Só banco na nuvem (ausente no CRM/catalogo.json = false) */
+  seloUltimas?: boolean
   genero: Genero
   tamanhos: string[]
   cores: string[]
@@ -292,6 +390,7 @@ export interface VendaItemCRM {
   total: number
   tamanho: string
   cor: string
+  qtdDevolvida?: number
 }
 
 export interface VendaCRM {
@@ -311,6 +410,12 @@ export interface VendaCRM {
   criadoEm: string
   atualizadoEm: string
   itens: VendaItemCRM[]
+  /** Só banco na nuvem */
+  recebimentoPrevisto?: string | null
+  recebido?: boolean
+  valorDevolvido?: number
+  trocaOrigemId?: number | null
+  creditoTroca?: number
 }
 
 export interface CatalogoPublico {

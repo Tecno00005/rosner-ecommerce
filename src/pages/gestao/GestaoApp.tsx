@@ -16,6 +16,7 @@ const comRetentativa =
 const DashboardPage = lazy(comRetentativa(() => import('./DashboardPage')))
 const VendasPage = lazy(comRetentativa(() => import('./VendasPage')))
 const NovaVendaPage = lazy(comRetentativa(() => import('./NovaVendaPage')))
+const TrocasPage = lazy(comRetentativa(() => import('./TrocasPage')))
 const ProdutosPage = lazy(comRetentativa(() => import('./ProdutosPage')))
 const ProdutoFormPage = lazy(comRetentativa(() => import('./ProdutoFormPage')))
 const ClientesPage = lazy(comRetentativa(() => import('./ClientesPage')))
@@ -52,6 +53,7 @@ export default function GestaoApp() {
               <Route index element={<DashboardPage />} />
               <Route path="vendas" element={<VendasPage />} />
               <Route path="vendas/nova" element={<NovaVendaPage />} />
+              <Route path="trocas" element={<TrocasPage />} />
               <Route path="produtos" element={<ProdutosPage />} />
               <Route path="produtos/novo" element={<ProdutoFormPage />} />
               <Route path="produtos/:id" element={<ProdutoFormPage />} />

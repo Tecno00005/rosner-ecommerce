@@ -70,6 +70,7 @@ interface Formulario {
   ativo: boolean
   destaque: boolean
   novidade: boolean
+  seloUltimas: boolean
 }
 type Erros = Partial<Record<keyof Formulario, string>>
 
@@ -88,6 +89,7 @@ const VAZIO: Formulario = {
   ativo: true,
   destaque: false,
   novidade: false,
+  seloUltimas: false,
 }
 
 /** Ordem dos campos na tela (para focar o primeiro com erro). */
@@ -134,6 +136,7 @@ function doProduto(p: ProdutoGestao): Formulario {
     ativo: p.ativo,
     destaque: p.destaque,
     novidade: p.novidade,
+    seloUltimas: p.seloUltimas,
   }
 }
 
@@ -194,6 +197,7 @@ function validar(f: Formulario, classificacoes: Classificacao[]): { erros: Erros
       ativo: f.ativo,
       destaque: f.destaque,
       novidade: f.novidade,
+      seloUltimas: f.seloUltimas,
       genero: f.genero,
       tamanhos,
       cores,
@@ -1215,6 +1219,16 @@ export default function ProdutoFormPage() {
                 onChange={(v) => definir('novidade', v)}
                 disabled={bloqueado}
               />
+              {/* o CRM em TXT não tem esta coluna: o selo só existe no banco na nuvem e no modo demonstração */}
+              {fonte.modo !== 'crm' && (
+                <Interruptor
+                  rotulo="Últimas unidades"
+                  descricao="Mostra o selo “Últimas unidades” na loja. Liga e desliga manualmente."
+                  checked={form.seloUltimas}
+                  onChange={(v) => definir('seloUltimas', v)}
+                  disabled={bloqueado}
+                />
+              )}
             </div>
           </Card>
 

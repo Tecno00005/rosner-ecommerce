@@ -394,6 +394,42 @@ a.sline__name:hover {
   font-weight: 400;
   color: var(--grey);
 }
+/* selo de estímulo ao Pix (forma de pagamento) */
+.pay-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  padding: 2px 8px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  border-radius: 999px;
+  background: rgba(52, 199, 123, 0.14);
+  border: 1px solid rgba(52, 199, 123, 0.55);
+  color: #5fe0a0;
+}
+.pay-seal::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px rgba(95, 224, 160, 0.2);
+}
+@media (min-width: 1200px) {
+  .choice--pay {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.summary__installments {
+  margin-top: 12px;
+  font-size: 12.5px;
+  text-align: right;
+  color: var(--gold-light);
+}
 .summary__note {
   display: flex;
   align-items: center;

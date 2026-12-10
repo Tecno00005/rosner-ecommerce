@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { SITE } from '@/config/site'
 import { CATEGORY_MAP } from '@/data/categories'
 import { useCartActions } from '@/context/CartContext'
 import { useFavorites } from '@/context/FavoritesContext'
@@ -304,14 +305,12 @@ export default function ProductDetails({ product }: { product: Product }) {
 
           <div className="pdp__stock">
             <div className="pdp__stock-row">
-              <span className={cx('pdp__stock-dot', stock <= 5 && 'is-low')} aria-hidden />
+              <span className={cx('pdp__stock-dot', (soldOut || product.lastUnits) && 'is-low')} aria-hidden />
               {soldOut
                 ? hasGrade && product.stock > 0
                   ? 'Esgotado nesta cor e tamanho. Veja as outras opções'
                   : 'Esgotado no momento'
-                : stock <= 5
-                  ? `${stock === 1 ? 'Última unidade' : `Últimas ${stock} unidades`}${hasGrade ? (size ? ' neste tamanho' : ' nesta cor') : ''}`
-                  : `Disponível · ${stock} unidades${hasGrade ? (size ? ' neste tamanho' : ' nesta cor') : ''}`}
+                : `${product.lastUnits ? 'Últimas unidades' : 'Disponível'} · ${stock} ${stock === 1 ? 'unidade' : 'unidades'}${hasGrade ? (size ? ' neste tamanho' : ' nesta cor') : ''}`}
             </div>
             <div className="pdp__stock-bar" aria-hidden>
               <span style={{ width: `${Math.max(8, stockPct)}%` }} />
@@ -329,7 +328,7 @@ export default function ProductDetails({ product }: { product: Product }) {
             <li>
               <RefreshCw size={18} strokeWidth={1.5} aria-hidden />
               <span>
-                Troca em até 7 dias<small>sem marcas de uso ou avarias</small>
+                Troca em até {SITE.exchangeDays} dias<small>sem marcas de uso ou avarias</small>
               </span>
             </li>
             <li>

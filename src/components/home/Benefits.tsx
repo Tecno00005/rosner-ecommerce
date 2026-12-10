@@ -1,5 +1,6 @@
-import { MessageCircle, RefreshCw, ShieldCheck, Truck } from 'lucide-react'
+import { CreditCard, MessageCircle, RefreshCw, Truck } from 'lucide-react'
 import Reveal from '@/components/ui/Reveal'
+import { SITE } from '@/config/site'
 
 const ITEMS = [
   {
@@ -8,19 +9,19 @@ const ITEMS = [
     text: 'Sem custo, ou retire na loja.',
   },
   {
+    icon: CreditCard,
+    title: `${SITE.maxInstallments}x sem juros`,
+    text: 'No cartão de crédito, em todos os produtos.',
+  },
+  {
     icon: MessageCircle,
     title: 'Pedido pelo WhatsApp',
     text: 'Você finaliza no site e a loja confirma com você.',
   },
   {
     icon: RefreshCw,
-    title: 'Troca em até 7 dias',
+    title: `Troca em até ${SITE.exchangeDays} dias`,
     text: 'Peça sem marcas de uso ou avarias.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Compra segura',
-    text: 'Pagamento combinado direto com a loja.',
   },
 ]
 

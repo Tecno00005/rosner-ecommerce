@@ -21,20 +21,27 @@ export const MENSAGEM_NUVEM_NAO_CONFIGURADA = 'O banco na nuvem não está confi
 export const COLUNAS_VW_PRODUTOS_BASE =
   'id,nome,slug,categoria,subcategoria,preco,preco_promo,estoque,marca,descricao,ativo,destaque,novidade,' +
   'genero,tamanhos,cores,imagens,cadastrado_em,atualizado_em'
-/** + grade de cores × tamanhos (migração 20261209000000_variacoes.sql). */
-export const COLUNAS_VW_PRODUTOS = `${COLUNAS_VW_PRODUTOS_BASE},grade`
+/** + grade de cores × tamanhos (migração 20261209000000_variacoes.sql) + selo manual (Fase 4). */
+export const COLUNAS_VW_PRODUTOS = `${COLUNAS_VW_PRODUTOS_BASE},grade,selo_ultimas`
 
 /**
- * A coluna `grade` só existe depois da migração de variações. Se o site for publicado antes dela,
- * a consulta com `grade` falha com 42703 (coluna inexistente): aí o site passa a ler sem a grade
- * (todos os produtos ficam "sem variação"), em vez de ficar sem catálogo.
+ * As colunas `grade` e `selo_ultimas` só existem depois das migrações das Fases 3 e 4. Se o site for
+ * publicado antes delas, a consulta falha com 42703 (coluna inexistente): aí o site passa a ler sem
+ * a coluna que falta, em vez de ficar sem catálogo.
  */
 let gradeIndisponivel = false
-export const colunasVwProdutos = (): string => (gradeIndisponivel ? COLUNAS_VW_PRODUTOS_BASE : COLUNAS_VW_PRODUTOS)
+let seloIndisponivel = false
+export const colunasVwProdutos = (): string =>
+  COLUNAS_VW_PRODUTOS_BASE + (gradeIndisponivel ? '' : ',grade') + (seloIndisponivel ? '' : ',selo_ultimas')
 export function ehColunaGradeInexistente(erro: unknown): boolean {
   const r = erro && typeof erro === 'object' ? (erro as Record<string, unknown>) : {}
   const msg = typeof r.message === 'string' ? r.message : ''
-  if (r.code === '42703' && /grade/.test(msg)) {
+  if (r.code !== '42703') return false
+  if (/selo_ultimas/.test(msg) && !seloIndisponivel) {
+    seloIndisponivel = true
+    return true
+  }
+  if (/grade/.test(msg) && !gradeIndisponivel) {
     gradeIndisponivel = true
     return true
   }
@@ -68,6 +75,7 @@ export function linhaParaProdutoCrm(linha: unknown): ProdutoCRM | null {
     ativo: r.ativo,
     destaque: r.destaque,
     novidade: r.novidade,
+    seloUltimas: r.selo_ultimas === true,
     genero: r.genero,
     tamanhos: Array.isArray(r.tamanhos) ? r.tamanhos : [],
     cores: Array.isArray(r.cores) ? r.cores : [],
@@ -160,11 +168,14 @@ async function buscarLinhasProdutos(): Promise<unknown[]> {
       `/rest/v1/vw_produtos?select=${colunasVwProdutos()}&ativo=is.true&order=id.asc` +
       `&limit=${PAGINA_SUPABASE}&offset=${offset}`
     let dados: unknown
-    try {
-      dados = await getJson(url())
-    } catch (e) {
-      if (!(e instanceof ErroColunaGrade)) throw e
-      dados = await getJson(url()) // de novo, já sem a coluna grade
+    for (let tentativa = 0; ; tentativa++) {
+      try {
+        dados = await getJson(url())
+        break
+      } catch (e) {
+        // de novo, já sem a coluna que falta (até 2: grade e selo_ultimas)
+        if (!(e instanceof ErroColunaGrade) || tentativa >= 2) throw e
+      }
     }
     const lote = Array.isArray(dados) ? dados : []
     todas.push(...lote)

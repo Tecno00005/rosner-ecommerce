@@ -5,10 +5,11 @@
   "type": "module",
   "description": "Banco de testes em memória (PGlite) para as migrações de supabase/migrations. Não faz parte do build do site.",
   "scripts": {
-    "test": "node run.mjs tests.mjs variacoes_test.mjs correcao_test.mjs pedido_whatsapp_test.mjs",
+    "test": "node run.mjs tests.mjs variacoes_test.mjs correcao_test.mjs pedido_whatsapp_test.mjs fase4_test.mjs",
     "test:importacao": "node run.mjs import_test.mjs",
-    "test:tudo": "node run.mjs tests.mjs variacoes_test.mjs correcao_test.mjs pedido_whatsapp_test.mjs import_test.mjs",
-    "test:whatsapp": "node run.mjs pedido_whatsapp_test.mjs"
+    "test:tudo": "node run.mjs tests.mjs variacoes_test.mjs correcao_test.mjs pedido_whatsapp_test.mjs fase4_test.mjs import_test.mjs",
+    "test:whatsapp": "node run.mjs pedido_whatsapp_test.mjs",
+    "test:fase4": "node run.mjs fase4_test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.1"

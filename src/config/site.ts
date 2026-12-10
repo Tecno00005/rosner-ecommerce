@@ -5,6 +5,10 @@ export const SITE = {
   slogan: 'BEYOND THE ORDINARY',
   tagline: 'Streetwear e acessórios em Imbituva - PR.',
   year: 2026,
+  /** A loja oferece 3x sem juros no crédito em TODOS os produtos */
+  maxInstallments: 3,
+  /** Prazo da política de trocas e devoluções da loja (dias após o recebimento) */
+  exchangeDays: 3,
   storage: {
     cart: 'rosner:cart:v1',
     favorites: 'rosner:favorites:v1',

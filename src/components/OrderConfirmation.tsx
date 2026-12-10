@@ -191,6 +191,12 @@ export default function OrderConfirmation({ order }: { order: Order }) {
                 <dd>− {formatBRL(order.savings)}</dd>
               </div>
             )}
+            {order.payment === 'credito' && (
+              <div>
+                <dt>Parcelamento</dt>
+                <dd>3x de {formatBRL(Math.floor((order.total / 3) * 100) / 100)} sem juros</dd>
+              </div>
+            )}
             <div className="totals__total">
               <dt>Total</dt>
               <dd>{formatBRL(order.total)}</dd>

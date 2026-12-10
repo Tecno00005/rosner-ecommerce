@@ -28,6 +28,13 @@ export const isOnSale = (p: Pick<Product, 'price' | 'salePrice'>): boolean =>
 export const discountPercent = (p: Pick<Product, 'price' | 'salePrice'>): number =>
   isOnSale(p) ? Math.round((1 - (p.salePrice as number) / p.price) * 100) : 0
 
+/** Parcelamento padrão da loja: sempre em `parcelas`x sem juros (3x), qualquer que seja o valor. */
+export function installmentText(total: number, parcelas: number): string {
+  const n = Math.max(1, Math.floor(parcelas))
+  if (n === 1) return `à vista`
+  return `ou ${n}x de ${formatBRL(Math.floor((total / n) * 100) / 100)} sem juros`
+}
+
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', {
     day: '2-digit',

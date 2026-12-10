@@ -174,7 +174,14 @@ export function vendaDoCrm(v: VendaCRM): Venda {
     observacao: str(v.observacao),
     criadoEm: str(v.criadoEm),
     atualizadoEm: str(v.atualizadoEm) || str(v.criadoEm),
-    itens: (Array.isArray(v.itens) ? v.itens : []).map((i) => ({
+    // campos do banco na nuvem (ausentes no CRM em TXT)
+    recebimentoPrevisto: str(v.recebimentoPrevisto) ? str(v.recebimentoPrevisto).slice(0, 10) : null,
+    recebido: v.recebido !== false,
+    valorDevolvido: num(v.valorDevolvido),
+    trocaOrigemId: v.trocaOrigemId == null ? null : str(v.trocaOrigemId),
+    creditoTroca: num(v.creditoTroca),
+    itens: (Array.isArray(v.itens) ? v.itens : []).map((i, idx) => ({
+      item: Number.isInteger(Number(i.item)) && Number(i.item) > 0 ? Number(i.item) : idx + 1,
       produtoId: produtoIdDoCrm(i.produtoId),
       produtoNome: str(i.produtoNome),
       categoria: str(i.categoria),
@@ -183,6 +190,7 @@ export function vendaDoCrm(v: VendaCRM): Venda {
       total: num(i.total),
       tamanho: str(i.tamanho),
       cor: str(i.cor),
+      qtdDevolvida: num(i.qtdDevolvida),
     })),
   }
 }

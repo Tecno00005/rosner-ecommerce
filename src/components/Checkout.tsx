@@ -20,7 +20,7 @@ import { lerConexao } from '@/gestao/data/conexao'
 import { ErroGestao } from '@/gestao/data/types'
 import { registrarPedidoNaNuvem, registrarVendaDoSite } from '@/gestao/data/vendaSite'
 import type { CheckoutData, DeliveryMethod, Order, PaymentMethod } from '@/types'
-import { cx, formatBRL } from '@/utils/format'
+import { cx, formatBRL, installmentText } from '@/utils/format'
 import { generateOrderNumber, imageForColor } from '@/utils/products'
 import { writeJSON } from '@/utils/storage'
 import {
@@ -47,7 +47,8 @@ const EMPTY: CheckoutData = {
   complement: '',
 }
 
-const NO_CHOICES: CheckoutChoices = { payment: '', delivery: '' }
+/** Pix já vem marcado: aprovação na hora e o produto fica reservado (estímulo ao Pix). */
+const NO_CHOICES: CheckoutChoices = { payment: 'pix', delivery: '' }
 
 const PAYMENT_OPTIONS: PaymentMethod[] = ['pix', 'credito', 'debito', 'dinheiro']
 
@@ -173,7 +174,7 @@ interface ChoiceGroupProps<T extends string> {
   name: 'payment' | 'delivery'
   legend: string
   value: T | ''
-  options: Array<{ value: T; label: string; hint?: string; icon?: ReactNode }>
+  options: Array<{ value: T; label: string; hint?: string; icon?: ReactNode; badge?: string }>
   error?: string
   onChange: (value: T) => void
   className?: string
@@ -209,7 +210,10 @@ function ChoiceGroup<T extends string>({ name, legend, value, options, error, on
             </span>
           )}
           <span className="choice__text">
-            <span className="choice__label">{o.label}</span>
+            <span className="choice__label">
+              {o.label}
+              {o.badge && <span className="pay-seal">{o.badge}</span>}
+            </span>
             {o.hint && <span className="choice__hint">{o.hint}</span>}
           </span>
         </label>
@@ -620,11 +624,19 @@ export default function Checkout() {
             <ChoiceGroup<PaymentMethod>
               name="payment"
               legend="Forma de pagamento"
-              className="choice--4"
+              className="choice--4 choice--pay"
               value={choices.payment}
               error={visibleError('payment')}
               onChange={choose('payment')}
-              options={PAYMENT_OPTIONS.map((p) => ({ value: p, label: PAYMENT_LABELS[p] }))}
+              options={PAYMENT_OPTIONS.map((p) => ({
+                value: p,
+                label: PAYMENT_LABELS[p],
+                ...(p === 'pix'
+                  ? { badge: 'Aprovação imediata', hint: 'Aprovado na hora: o produto já fica reservado para você.' }
+                  : p === 'credito'
+                    ? { hint: `${installmentText(total, SITE.maxInstallments).replace(/^ou /, '')}.` }
+                    : {}),
+              }))}
             />
           </fieldset>
 
@@ -685,6 +697,11 @@ export default function Checkout() {
               <dd>{formatBRL(total)}</dd>
             </div>
           </dl>
+          <p className="summary__installments">
+            {choices.payment === 'pix'
+              ? 'Pix: aprovação imediata e produto reservado'
+              : installmentText(total, SITE.maxInstallments)}
+          </p>
           <p className="summary__note">
             <MessageCircle size={13} aria-hidden /> Pagamento combinado pelo WhatsApp {SITE.social.whatsapp}.
           </p>

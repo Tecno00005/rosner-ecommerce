@@ -235,7 +235,31 @@ export function filtrarVendas(vendas: Venda[], f: FiltroVendas): Venda[] {
   })
 }
 
-const concluidas = (vendas: Venda[]) => vendas.filter((v) => v.status === 'concluida')
+/**
+ * Venda "líquida" de trocas/devoluções: o valor devolvido sai do total e as unidades devolvidas
+ * saem dos itens. null = venda inteira devolvida (não conta no faturamento nem no nº de vendas).
+ * Venda sem devolução volta inalterada (mesmo objeto).
+ */
+export function vendaLiquida(v: Venda): Venda | null {
+  const devolvido = v.valorDevolvido ?? 0
+  const temItemDevolvido = v.itens.some((i) => (i.qtdDevolvida ?? 0) > 0)
+  if (devolvido <= 0 && !temItemDevolvido) return v
+  const itens = v.itens
+    .map((i) => {
+      const q = Math.max(0, i.quantidade - (i.qtdDevolvida ?? 0))
+      return q === i.quantidade ? i : { ...i, quantidade: q, total: arred(q * i.precoUnitario) }
+    })
+    .filter((i) => i.quantidade > 0)
+  if (!itens.length) return null
+  return { ...v, itens, total: arred(Math.max(0, v.total - devolvido)) }
+}
+
+/** Concluídas, já líquidas de devoluções (as totalmente devolvidas ficam de fora). */
+const concluidas = (vendas: Venda[]) =>
+  vendas
+    .filter((v) => v.status === 'concluida')
+    .map(vendaLiquida)
+    .filter((v): v is Venda => v !== null)
 
 /** Mais recente primeiro (data da venda, depois momento do registro, depois ID). */
 export function ordenarVendas(vendas: Venda[]): Venda[] {
@@ -283,12 +307,14 @@ export function calcularKpis(vendas: Venda[], categoria?: string): Kpis {
   let canceladas = 0
   let valorCancelado = 0
   const clientes = new Set<string>()
-  for (const v of vendas) {
-    if (v.status === 'cancelada') {
+  for (const original of vendas) {
+    if (original.status === 'cancelada') {
       canceladas += 1
-      valorCancelado += valorDaVenda(v, categoria)
+      valorCancelado += valorDaVenda(original, categoria)
       continue
     }
+    const v = vendaLiquida(original)
+    if (!v) continue // devolvida por inteiro
     n += 1
     faturamento += valorDaVenda(v, categoria)
     itens += itensDaCategoria(v, categoria).reduce((s, i) => s + i.quantidade, 0)
@@ -411,8 +437,8 @@ export function serieTemporal(
     cursor = somarDias(fim, 1)
   }
 
-  for (const v of vendas) {
-    if (v.status !== 'concluida' || !dentroDoPeriodo(v.data, periodo)) continue
+  for (const v of concluidas(vendas)) {
+    if (!dentroDoPeriodo(v.data, periodo)) continue
     const i = indiceDoBalde(pontos, v.data.slice(0, 10))
     if (i < 0) continue
     const p = pontos[i]

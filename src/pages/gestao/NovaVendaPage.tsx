@@ -5,7 +5,7 @@ import { Botao, Campo, Card, ErroBox, formatBRL, PageHeader, Spinner, StatusBadg
 import { useToast } from '@/context/ToastContext'
 import { arred, dataValida } from '@/gestao/analytics'
 import { mensagemErro, useDadosGestao, useGestao } from '@/gestao/data/GestaoContext'
-import { CANAIS, hojeISO, PAGAMENTOS, ROTULO_CANAL, ROTULO_PAGAMENTO } from '@/gestao/data/format'
+import { CANAIS, formatarDataBR, hojeISO, PAGAMENTOS, ROTULO_CANAL, ROTULO_PAGAMENTO } from '@/gestao/data/format'
 import type { Canal, Cliente, ClienteInput, Pagamento, ProdutoGestao, VendaInput } from '@/gestao/data/types'
 import { cx, normalizeText } from '@/utils/format'
 
@@ -55,6 +55,10 @@ export default function NovaVendaPage() {
   const [data, setData] = useState(hoje)
   const [canal, setCanal] = useState<Canal>('loja_fisica')
   const [pagamento, setPagamento] = useState<Pagamento>('pix')
+  /** Crediário: data programada de recebimento (o crediário não cai no dia) */
+  const [recebimento, setRecebimento] = useState('')
+  // crediário é exclusivo da venda manual; o CRM em TXT não conhece essa forma de pagamento
+  const pagamentos = PAGAMENTOS.filter((p) => p !== 'crediario' || fonte.modo !== 'crm')
   const [modoCliente, setModoCliente] = useState<ModoCliente>(clienteInicial ? 'existente' : 'nenhum')
   const [clienteId, setClienteId] = useState<string | null>(clienteInicial)
   const [buscaCliente, setBuscaCliente] = useState('')
@@ -198,6 +202,12 @@ export default function NovaVendaPage() {
     else if (data > hoje) erros.data = 'A data da venda não pode ser futura.'
     if (!linhas.length) erros.itens = 'Adicione pelo menos um item.'
     else if (Object.keys(errosLinha).length) erros.itens = 'Corrija os itens destacados.'
+    if (pagamento === 'crediario') {
+      if (!dataValida(recebimento)) erros.recebimento = 'Crediário: informe a data programada de recebimento.'
+      else if (dataValida(data) && recebimento < data) {
+        erros.recebimento = 'A data de recebimento não pode ser anterior à data da venda.'
+      }
+    }
     if (!Number.isFinite(vDesconto) || vDesconto < 0) erros.desconto = 'Desconto inválido (use 0 ou um valor como 10,50).'
     if (!Number.isFinite(vFrete) || vFrete < 0) erros.frete = 'Frete inválido (use 0 ou um valor como 25,00).'
     // mesma regra do CRM (e do modo local): o desconto não pode passar do subtotal dos itens
@@ -215,7 +225,7 @@ export default function NovaVendaPage() {
     }
     return { errosLinha, erros, subtotal, unidades, desconto: vDesconto, frete: vFrete, total }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linhas, porId, desconto, frete, data, hoje, modoCliente, clienteId, clientes, novoCliente, fonte.modo])
+  }, [linhas, porId, desconto, frete, data, hoje, modoCliente, clienteId, clientes, novoCliente, fonte.modo, pagamento, recebimento])
 
   const valido = Object.keys(calculo.erros).length === 0
   const mostrar = (k: string) => (tentouSalvar && !registrada ? calculo.erros[k] ?? null : null)
@@ -255,6 +265,7 @@ export default function NovaVendaPage() {
           : undefined,
       canal,
       pagamento,
+      ...(pagamento === 'crediario' ? { recebimentoPrevisto: recebimento } : {}),
       desconto: calculo.desconto,
       frete: calculo.frete,
       observacao: observacao.trim(),
@@ -344,7 +355,7 @@ export default function NovaVendaPage() {
               </Campo>
               <Campo rotulo="Pagamento" obrigatorio>
                 <select className="gst-select" value={pagamento} onChange={(e) => setPagamento(e.target.value as Pagamento)}>
-                  {PAGAMENTOS.map((p) => (
+                  {pagamentos.map((p) => (
                     <option key={p} value={p}>
                       {ROTULO_PAGAMENTO[p]}
                     </option>
@@ -352,6 +363,20 @@ export default function NovaVendaPage() {
                 </select>
               </Campo>
             </div>
+            {pagamento === 'crediario' && (
+              <div className="gst-venda-grid3 gst-venda-crediario">
+                <Campo
+                  rotulo="Recebimento programado"
+                  type="date"
+                  value={recebimento}
+                  min={data}
+                  obrigatorio
+                  erro={mostrar('recebimento')}
+                  dica="O crediário não cai no dia: informe quando o valor será recebido."
+                  onChange={(e) => setRecebimento(e.target.value)}
+                />
+              </div>
+            )}
           </Card>
 
           {/* ───────────── Cliente ───────────── */}
@@ -766,6 +791,7 @@ export default function NovaVendaPage() {
             </dl>
             <p className="gst-venda-sub gst-venda-resumo-meta">
               {formatarResumo(data, canal, pagamento, modoCliente, clienteSelecionado?.nome ?? novoCliente.nome)}
+              {pagamento === 'crediario' && dataValida(recebimento) && ` · recebe em ${formatarDataBR(recebimento)}`}
             </p>
 
             <div ref={alertaRef} tabIndex={-1} className="gst-venda-alertas">

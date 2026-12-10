@@ -9,6 +9,7 @@
   --gst-serie-3: #00a888; /* verde-água */
   --gst-serie-4: #9887ef; /* violeta */
   --gst-serie-5: #e24d8b; /* magenta */
+  --gst-serie-6: #d9774a; /* laranja-terracota (crediário) */
   --gst-serie-outros: #66615a; /* neutro quente ("Outro"/"Outros") */
   --gst-chart-grade: rgba(244, 242, 238, 0.07);
   --gst-chart-eixo: rgba(244, 242, 238, 0.24);
@@ -835,6 +836,9 @@ ul.gst-venda-erro {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px 14px;
 }
+.gst-venda-crediario {
+  margin-top: 12px;
+}
 .gst-venda-grid2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1160,5 +1164,191 @@ ul.gst-venda-erro {
   html:not(.force-motion) .gst-chart-fatia,
   html:not(.force-motion) .gst-chart-barra {
     transition: none;
+  }
+}
+
+/* ───────────── Vendas: selos extras e recebimento ───────────── */
+.gst-venda-selos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.gst-venda-receber {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(227, 181, 95, 0.4);
+  border-radius: var(--gst-radius);
+  background: rgba(227, 181, 95, 0.06);
+}
+.gst-venda-receber p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 13.5px;
+}
+.gst-venda-receber__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.gst-venda-receber__acoes .gst-select {
+  min-width: 160px;
+}
+
+/* ───────────── Trocas e devoluções ───────────── */
+.gst-trocas {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.gst-trocas + .gst-card,
+.gst-trocas ~ .gst-card {
+  margin-bottom: 16px;
+}
+.gst-trocas-tipo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.gst-trocas-opcao {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--gst-border);
+  border-radius: var(--gst-radius);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.gst-trocas-opcao:hover {
+  border-color: rgba(198, 161, 91, 0.45);
+}
+.gst-trocas-opcao.is-ativo {
+  border-color: var(--gold);
+  background: rgba(198, 161, 91, 0.08);
+}
+.gst-trocas-opcao input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.gst-trocas-opcao:has(input:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.gst-trocas-opcao > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--gold);
+}
+.gst-trocas-opcao span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gst-trocas-opcao small {
+  font-size: 12px;
+  color: var(--gst-muted);
+}
+.gst-trocas-venda {
+  margin-bottom: 8px;
+}
+.gst-trocas-qtd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gst-trocas-qtd button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--gst-border);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.gst-trocas-qtd button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.gst-trocas-qtd output {
+  min-width: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.gst-trocas-valor {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+.gst-trocas-busca {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: -6px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.gst-trocas-busca button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  border: 1px solid var(--gst-border);
+  border-radius: var(--gst-radius);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.gst-trocas-busca button:hover {
+  border-color: rgba(198, 161, 91, 0.45);
+}
+.gst-trocas-resumo {
+  margin-top: 12px;
+}
+.gst-trocas-acoes {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.gst-trocas-codigo {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  border: 1px dashed rgba(198, 161, 91, 0.6);
+  border-radius: 4px;
+}
+.gst-trocas-ok p {
+  margin: 0 0 8px;
+}
+.gst-trocas-lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gst-trocas-lista li {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--gst-border);
+  font-size: 13.5px;
+}
+@media (max-width: 640px) {
+  .gst-trocas-lista li {
+    grid-template-columns: 1fr auto;
   }
 }

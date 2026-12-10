@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   ArrowUpRight,
   BarChart3,
   Database,
@@ -38,6 +39,7 @@ const NAV: ItemNav[] = [
   { rotulo: 'Dashboard', to: '/gestao', icone: BarChart3, exato: true },
   { rotulo: 'Vendas', to: '/gestao/vendas', icone: Receipt, exato: true },
   { rotulo: 'Nova venda', to: '/gestao/vendas/nova', icone: PlusCircle },
+  { rotulo: 'Trocas e devoluções', to: '/gestao/trocas', icone: ArrowLeftRight },
   { rotulo: 'Produtos', to: '/gestao/produtos', icone: Package },
   { rotulo: 'Clientes', to: '/gestao/clientes', icone: Users },
   { rotulo: 'Configurações', to: '/gestao/configuracoes', icone: Settings },
@@ -49,6 +51,7 @@ function tituloDaRota(pathname: string): string {
   if (p === '/gestao') return 'Dashboard · Gestão'
   if (p === '/gestao/vendas') return 'Vendas · Gestão'
   if (p === '/gestao/vendas/nova') return 'Nova venda · Gestão'
+  if (p === '/gestao/trocas') return 'Trocas e devoluções · Gestão'
   if (p === '/gestao/produtos') return 'Produtos · Gestão'
   if (p === '/gestao/produtos/novo') return 'Novo produto · Gestão'
   if (p.startsWith('/gestao/produtos/')) return 'Editar produto · Gestão'
