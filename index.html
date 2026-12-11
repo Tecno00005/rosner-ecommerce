@@ -17,8 +17,17 @@
     <link rel="preload" as="image" href="/brand/rosner-logo.webp" type="image/webp" />
     <script>
       // Foto da campanha: prioridade máxima, mas só na home (as outras rotas não a usam).
-      // %BASE_URL% é substituído pelo Vite (produção: / no domínio lojaregistrada.com.br). A home é a própria base.
+      // %BASE_URL% é substituído pelo Vite (produção: /rosner/ em lojaregistrada.com.br). A home é a própria base.
       var ROSNER_BASE = '%BASE_URL%'
+      // Endereço fora da loja (ex.: link antigo /loja ou /gestao, que cai no 404.html do domínio):
+      // leva para o mesmo caminho dentro de /rosner/.
+      ;(function () {
+        var p = location.pathname
+        var raiz = ROSNER_BASE.replace(/\/$/, '')
+        if (raiz && p !== raiz && p.indexOf(ROSNER_BASE) !== 0) {
+          location.replace(ROSNER_BASE + p.replace(/^\/+/, '') + location.search + location.hash)
+        }
+      })()
       var ROSNER_HOME = (function () {
         var p = location.pathname
         return p === ROSNER_BASE || p === ROSNER_BASE.replace(/\/$/, '') || p === ROSNER_BASE + 'index.html'

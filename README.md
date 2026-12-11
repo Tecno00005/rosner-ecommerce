@@ -11,16 +11,16 @@ acessórios. Front-end estático (GitHub Pages) com um **sistema de gestão** em
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173/
+npm run dev        # http://localhost:5173/rosner/
 ```
 
 Outros comandos: `npm run build` (typecheck + build de produção), `npm run preview`, `npm run typecheck`.
 
 ## Publicação (GitHub Pages)
 
-O site é publicado **somente pelo GitHub Pages**, em **https://lojaregistrada.com.br** (domínio próprio do Registro.br; o endereço antigo do GitHub redireciona para ele).
+O site é publicado **somente pelo GitHub Pages**, em **https://lojaregistrada.com.br/rosner/** (domínio próprio do Registro.br; gestão em /rosner/gestao; a raiz do domínio redireciona para a loja e o endereço antigo do GitHub também).
 
-- `vite.config.ts` define `base: '/'` (site na raiz do domínio); caminhos de imagens em código passam por `src/utils/asset.ts`
+- `vite.config.ts` define `base: '/rosner/'` e gera o build em `dist/rosner/`, com `dist/index.html`, `404.html` e `CNAME` na raiz do domínio; caminhos de imagens em código passam por `src/utils/asset.ts`
   e o React Router usa o mesmo valor como `basename`.
 - O GitHub Pages não reescreve rotas. Por isso o build copia `index.html` para `404.html`: ao abrir direto
   `/loja` (ou apertar F5), o app carrega e o React Router resolve a rota.
@@ -32,7 +32,7 @@ O site é publicado **somente pelo GitHub Pages**, em **https://lojaregistrada.c
 
 O site respeita a opção **"reduzir movimento"** do sistema (acessibilidade). Muitos computadores Windows corporativos
 ou acessados por área de trabalho remota vêm com as animações desligadas. Para mostrar todas as animações nesses
-computadores, abra **`?motion=full`** no fim do endereço (ex.: `http://localhost:5173/?motion=full`) (vale para a sessão; `?motion=auto` volta ao padrão).
+computadores, abra **`?motion=full`** no fim do endereço (ex.: `http://localhost:5173/rosner/?motion=full`) (vale para a sessão; `?motion=auto` volta ao padrão).
 
 ## Identidade V2 — All Black Streetwear
 
