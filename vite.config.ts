@@ -23,7 +23,7 @@ function barrarChaveSecreta(mode: string): void {
 }
 
 /**
- * GitHub Pages não reescreve rotas: um acesso direto a /rosner-ecommerce/loja devolve 404.
+ * GitHub Pages não reescreve rotas: um acesso direto a /loja devolve 404.
  * Servir o próprio index.html como 404.html faz o app abrir e o React Router resolver a rota
  * (as URLs dos assets já são absolutas com o `base`, então funcionam em qualquer profundidade).
  */
@@ -45,8 +45,8 @@ function spaFallback(): Plugin {
 export default defineConfig(({ mode }) => {
   barrarChaveSecreta(mode)
   return {
-    // Publicação em https://tecno00005.github.io/rosner-ecommerce/
-    base: '/rosner-ecommerce/',
+    // Publicação no domínio próprio https://lojaregistrada.com.br (raiz), via GitHub Pages
+    base: '/',
     plugins: [react(), spaFallback()],
     resolve: {
       alias: {

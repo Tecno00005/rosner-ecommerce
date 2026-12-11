@@ -1,6 +1,6 @@
 /**
  * Resolve o caminho de um arquivo de `public/` respeitando o `base` do Vite
- * (em produção: /rosner-ecommerce/). Use para qualquer URL de asset escrita em código.
+ * (em produção: /, domínio lojaregistrada.com.br). Use para qualquer URL de asset escrita em código.
  */
 export const BASE_URL = import.meta.env.BASE_URL
 
