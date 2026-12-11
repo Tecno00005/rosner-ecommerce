@@ -3,12 +3,14 @@ import { ArrowRight, ShoppingBag, Trash2, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCartActions, useCartState } from '@/context/CartContext'
+import { useCoupon } from '@/context/CouponContext'
 import { useUI } from '@/context/UIContext'
 import { useEscape } from '@/hooks/useEscape'
 import type { CartLine } from '@/types'
 import { formatBRL } from '@/utils/format'
 import { imageForColor, variantStock } from '@/utils/products'
 import Button from '@/components/ui/Button'
+import CouponField from '@/components/ui/CouponField'
 import QuantityStepper from '@/components/ui/QuantityStepper'
 import { EASE_OUT } from '@/components/ui/Reveal'
 import SmartImage from '@/components/ui/SmartImage'
@@ -71,6 +73,7 @@ function CartLineItem({ line }: { line: CartLine }) {
 export default function CartDrawer() {
   const { cartOpen, closeCart } = useUI()
   const { lines, count, subtotal, savings, total } = useCartState()
+  const { cupom, desconto } = useCoupon()
   const navigate = useNavigate()
   const closeRef = useRef<HTMLButtonElement>(null)
   useEscape(cartOpen, closeCart)
@@ -145,6 +148,7 @@ export default function CartDrawer() {
                 </div>
 
                 <footer className="cart__foot">
+                  <CouponField className="cart__coupon" />
                   <dl className="totals">
                     <div>
                       <dt>Subtotal</dt>
@@ -156,9 +160,15 @@ export default function CartDrawer() {
                         <dd>− {formatBRL(savings)}</dd>
                       </div>
                     )}
+                    {cupom && desconto > 0 && (
+                      <div className="totals__save">
+                        <dt>Cupom {cupom.codigo}</dt>
+                        <dd>− {formatBRL(desconto)}</dd>
+                      </div>
+                    )}
                     <div className="totals__total">
                       <dt>Total</dt>
-                      <dd>{formatBRL(total)}</dd>
+                      <dd>{formatBRL(Math.max(0, total - desconto))}</dd>
                     </div>
                   </dl>
                   <p className="cart__note">Entrega em Imbituva sem custo, ou retirada na loja.</p>

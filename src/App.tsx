@@ -5,6 +5,7 @@ import Layout from '@/components/layout/Layout'
 import RouteErrorBoundary from '@/components/RouteErrorBoundary'
 import { EASE_OUT } from '@/components/ui/Reveal'
 import { CartProvider } from '@/context/CartContext'
+import { CouponProvider } from '@/context/CouponContext'
 import { FavoritesProvider } from '@/context/FavoritesContext'
 import { FlyToCartProvider } from '@/context/FlyToCartContext'
 import { ToastProvider } from '@/context/ToastContext'
@@ -167,9 +168,11 @@ export default function App() {
           <UIProvider>
             <FlyToCartProvider>
               <CartProvider>
-                <FavoritesProvider>
-                  <AppTrees />
-                </FavoritesProvider>
+                <CouponProvider>
+                  <FavoritesProvider>
+                    <AppTrees />
+                  </FavoritesProvider>
+                </CouponProvider>
               </CartProvider>
             </FlyToCartProvider>
           </UIProvider>

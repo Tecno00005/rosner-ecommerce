@@ -169,6 +169,8 @@ export interface Venda {
   trocaOrigemId?: string | null
   /** Venda de troca: parte do total paga com o crédito dos itens devolvidos */
   creditoTroca?: number
+  /** Cupom de desconto usado (o valor está em `desconto`) */
+  cupom?: string | null
 }
 
 export interface VendaInput {
@@ -260,13 +262,45 @@ export interface GestaoDataSource {
   marcarRecebido?(vendaId: string, pagamento?: Pagamento): Promise<Venda>
   listarVales?(): Promise<Vale[]>
   alterarVale?(id: string, status: StatusVale): Promise<Vale>
+  /** Só banco na nuvem: cupons de desconto da loja virtual */
+  listarCupons?(): Promise<Cupom[]>
+  salvarCupom?(input: CupomInput, id?: string): Promise<Cupom>
+  excluirCupom?(id: string): Promise<void>
 }
+
+/* ───────────── Cupons de desconto (banco na nuvem) ───────────── */
+
+export type TipoCupom = 'percentual' | 'valor'
+
+export interface Cupom {
+  id: string
+  /** Sempre em maiúsculas: A-Z e 0-9, de 3 a 20 caracteres */
+  codigo: string
+  descricao: string
+  tipo: TipoCupom
+  /** percentual: 1 a 100 (%); valor: reais */
+  valor: number
+  /** compra mínima (0 = sem mínimo) */
+  valorMinimo: number
+  /** validade (YYYY-MM-DD) ou null = sem limite */
+  inicio: string | null
+  fim: string | null
+  /** null = usos ilimitados */
+  limiteUsos: number | null
+  usos: number
+  ativo: boolean
+  criadoEm: string
+}
+
+export type CupomInput = Omit<Cupom, 'id' | 'usos' | 'criadoEm'>
 
 /* ───────────── Trocas e devoluções (banco na nuvem) ───────────── */
 
 export type TipoTroca = 'devolucao' | 'troca'
 export type ResolucaoTroca = 'reembolso' | 'vale_presente' | 'desconto' | 'pagamento_pendente' | 'pago' | 'sem_diferenca'
 export type StatusVale = 'ativo' | 'usado' | 'cancelado'
+/** Como o dinheiro volta ao cliente num reembolso */
+export type FormaReembolso = 'pix' | 'dinheiro' | 'credito' | 'debito' | 'outro'
 
 export interface ItemDevolvido {
   item: number
@@ -291,6 +325,8 @@ export interface TrocaDevolucao {
   /** valorNovo − valorDevolvido (> 0: cliente paga; < 0: crédito do cliente) */
   diferenca: number
   resolucao: ResolucaoTroca
+  /** reembolso: forma usada para devolver o dinheiro (null se não informada) */
+  formaReembolso: FormaReembolso | null
   valeId: string | null
   itens: ItemDevolvido[]
   motivo: string
@@ -315,8 +351,10 @@ export interface TrocaInput {
   vendaId: string
   itens: Array<{ item: number; quantidade: number }>
   motivo: string
-  /** devolução: reembolso | vale_presente; troca com crédito sobrando: vale_presente | desconto */
+  /** devolução: reembolso | vale_presente; troca com crédito sobrando: reembolso | vale_presente | desconto */
   resolucao?: 'reembolso' | 'vale_presente' | 'desconto'
+  /** reembolso: como o dinheiro volta ao cliente */
+  formaReembolso?: FormaReembolso
   novos?: VendaInput['itens']
   /** troca com diferença a pagar: 'pendente' = ordem de pagamento em aberto */
   pagamentoDiferenca?: Pagamento | 'pendente'
@@ -416,6 +454,7 @@ export interface VendaCRM {
   valorDevolvido?: number
   trocaOrigemId?: number | null
   creditoTroca?: number
+  cupom?: string | null
 }
 
 export interface CatalogoPublico {

@@ -191,6 +191,12 @@ export default function OrderConfirmation({ order }: { order: Order }) {
                 <dd>− {formatBRL(order.savings)}</dd>
               </div>
             )}
+            {order.coupon && order.coupon.discount > 0 && (
+              <div className="totals__save">
+                <dt>Cupom {order.coupon.code}</dt>
+                <dd>− {formatBRL(order.coupon.discount)}</dd>
+              </div>
+            )}
             {order.payment === 'credito' && (
               <div>
                 <dt>Parcelamento</dt>

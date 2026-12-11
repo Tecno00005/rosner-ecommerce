@@ -12,6 +12,7 @@ import {
   Receipt,
   RotateCcw,
   Settings,
+  TicketPercent,
   Users,
   X,
   type LucideIcon,
@@ -40,6 +41,7 @@ const NAV: ItemNav[] = [
   { rotulo: 'Vendas', to: '/gestao/vendas', icone: Receipt, exato: true },
   { rotulo: 'Nova venda', to: '/gestao/vendas/nova', icone: PlusCircle },
   { rotulo: 'Trocas e devoluções', to: '/gestao/trocas', icone: ArrowLeftRight },
+  { rotulo: 'Cupons', to: '/gestao/cupons', icone: TicketPercent },
   { rotulo: 'Produtos', to: '/gestao/produtos', icone: Package },
   { rotulo: 'Clientes', to: '/gestao/clientes', icone: Users },
   { rotulo: 'Configurações', to: '/gestao/configuracoes', icone: Settings },
@@ -52,6 +54,7 @@ function tituloDaRota(pathname: string): string {
   if (p === '/gestao/vendas') return 'Vendas · Gestão'
   if (p === '/gestao/vendas/nova') return 'Nova venda · Gestão'
   if (p === '/gestao/trocas') return 'Trocas e devoluções · Gestão'
+  if (p === '/gestao/cupons') return 'Cupons · Gestão'
   if (p === '/gestao/produtos') return 'Produtos · Gestão'
   if (p === '/gestao/produtos/novo') return 'Novo produto · Gestão'
   if (p.startsWith('/gestao/produtos/')) return 'Editar produto · Gestão'

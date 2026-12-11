@@ -67,6 +67,7 @@ export async function registrarPedidoNaNuvem(order: Order): Promise<{ repetido: 
     pedidoSite: order.id,
     pagamento: order.payment ?? 'outro',
     entrega: recebimentoDoPedido(order),
+    ...(order.coupon && order.coupon.discount > 0 ? { cupom: order.coupon.code } : {}),
     cliente: {
       nome: String(order.customer.name ?? '').trim(),
       email: String(order.customer.email ?? '').trim(),

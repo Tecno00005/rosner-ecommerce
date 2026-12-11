@@ -215,6 +215,8 @@ export async function buscarCatalogoSupabase(): Promise<CatalogoPublico> {
 export interface PedidoSiteSupabase {
   pedidoSite: string
   cliente: { nome: string; email: string; telefone: string }
+  /** cupom de desconto (o banco valida e calcula; migração 20261211000000) */
+  cupom?: string
   itens: Array<{
     produtoId: string
     quantidade: number
@@ -249,4 +251,46 @@ export async function registrarPedidoSiteSupabase(
   }
   const r = dados && typeof dados === 'object' ? (dados as Record<string, unknown>) : {}
   return { ok: true, repetido: r.repetido === true }
+}
+
+/* ───────────── Cupom de desconto ───────────── */
+
+export interface CupomValidado {
+  codigo: string
+  descricao: string
+  tipo: 'percentual' | 'valor'
+  /** percentual: % ; valor: reais */
+  valor: number
+  valorMinimo: number
+  /** desconto calculado pelo banco sobre o subtotal enviado */
+  desconto: number
+}
+
+/**
+ * Consulta um cupom pela RPC pública `validar_cupom` (anon). Só mostra o desconto na sacola: no
+ * pedido o banco valida de novo e recalcula sobre os preços dele. Lança ErroGestao com a mensagem
+ * pronta (cupom inexistente, expirado, esgotado, compra mínima...).
+ */
+export async function validarCupomSupabase(codigo: string, subtotal: number): Promise<CupomValidado> {
+  const resposta = await requisitarRest('/rest/v1/rpc/validar_cupom', {
+    metodo: 'POST',
+    corpo: { p_codigo: codigo, p_subtotal: Math.max(0, Math.round(subtotal * 100) / 100) },
+  })
+  const dados = await lerJson(resposta)
+  if (!resposta.ok) {
+    const { code, message } = erroPostgrest(dados)
+    if (code === 'PGRST202') throw new ErroGestao('Cupons ainda não estão disponíveis.', resposta.status)
+    const amigavel = /^PT\d{3}$/.test(code) ? message : ''
+    throw new ErroGestao(amigavel || 'Não foi possível verificar o cupom.', resposta.status)
+  }
+  const r = dados && typeof dados === 'object' ? (dados as Record<string, unknown>) : {}
+  const n = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0)
+  return {
+    codigo: String(r.codigo ?? codigo),
+    descricao: String(r.descricao ?? ''),
+    tipo: r.tipo === 'valor' ? 'valor' : 'percentual',
+    valor: n(r.valor),
+    valorMinimo: n(r.valorMinimo),
+    desconto: n(r.desconto),
+  }
 }

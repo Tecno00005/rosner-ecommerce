@@ -18,6 +18,9 @@ import {
   type ClienteCRM,
   type ClienteInput,
   type Configuracoes,
+  type Cupom,
+  type CupomInput,
+  type FormaReembolso,
   type GestaoDataSource,
   type GradeCorInput,
   type ItemDevolvido,
@@ -144,7 +147,7 @@ function idProduto(id: string): number {
   return Number(m[1])
 }
 
-function idNumerico(id: string, oQue: 'Cliente' | 'Venda'): number {
+function idNumerico(id: string, oQue: 'Cliente' | 'Venda' | 'Cupom'): number {
   const m = /^(\d{1,15})$/.exec(String(id ?? '').trim())
   if (!m) throw new ErroGestao(`${oQue} não encontrad${oQue === 'Venda' ? 'a' : 'o'}.`, 404)
   return Number(m[1])
@@ -208,6 +211,7 @@ interface LinhaVenda {
   valor_devolvido?: number | string
   troca_origem_id?: number | null
   credito_troca?: number | string
+  cupom_codigo?: string | null
 }
 interface LinhaTroca {
   id: number
@@ -220,6 +224,7 @@ interface LinhaTroca {
   valor_novo: number | string
   diferenca: number | string
   resolucao: string
+  forma_reembolso?: string | null
   vale_id: number | null
   itens: unknown
   motivo: string
@@ -253,6 +258,10 @@ const COLUNAS_VENDA =
   'id,data,cliente_id,cliente_nome,canal,pagamento,status,subtotal,desconto,frete,total,pedido_site,' +
   'observacao,criado_em,atualizado_em,recebimento_previsto,recebido,valor_devolvido,troca_origem_id,credito_troca,' +
   'venda_itens(item,produto_codigo,produto_nome,categoria,quantidade,preco_unitario,total,tamanho,cor,qtd_devolvida)'
+/** + cupom de desconto (migração 20261211000000_cupons_reembolso_troca.sql). */
+const COLUNAS_VENDA_CUPOM = COLUNAS_VENDA.replace(',credito_troca,', ',credito_troca,cupom_codigo,')
+const COLUNAS_CUPOM = 'id,codigo,descricao,tipo,valor,valor_minimo,inicio,fim,limite_usos,usos,ativo,criado_em'
+const MENSAGEM_SEM_CUPONS = 'O banco na nuvem ainda não tem cupons (falta aplicar a migração dos cupons).'
 const COLUNAS_TROCA =
   'id,tipo,data,venda_id,venda_nova_id,cliente_nome,valor_devolvido,valor_novo,diferenca,resolucao,vale_id,itens,motivo,criado_em'
 const COLUNAS_VALE = 'id,codigo,tipo,valor,status,cliente_nome,venda_origem_id,observacao,usado_em,criado_em'
@@ -317,6 +326,7 @@ function vendaCrmDaLinha(l: LinhaVenda): VendaCRM {
     valorDevolvido: num(l.valor_devolvido),
     trocaOrigemId: l.troca_origem_id == null ? null : num(l.troca_origem_id),
     creditoTroca: num(l.credito_troca),
+    cupom: l.cupom_codigo ?? null,
   }
 }
 
@@ -340,6 +350,8 @@ function itensDevolvidos(bruto: unknown): ItemDevolvido[] {
 /** '12' → 'crm-12' (mesmo id do ProdutoGestao); códigos avulsos ficam como estão. */
 const produtoIdDoCodigo = (c: string): string => (/^\d+$/.test(c) ? `crm-${c}` : c)
 
+const FORMAS_REEMBOLSO = ['pix', 'dinheiro', 'credito', 'debito', 'outro'] as const
+
 function trocaDaLinha(l: LinhaTroca): TrocaDevolucao {
   const resolucao = (TIPOS_RESOLUCAO as readonly string[]).includes(l.resolucao)
     ? (l.resolucao as TrocaDevolucao['resolucao'])
@@ -355,9 +367,44 @@ function trocaDaLinha(l: LinhaTroca): TrocaDevolucao {
     valorNovo: num(l.valor_novo),
     diferenca: num(l.diferenca),
     resolucao,
+    formaReembolso: (FORMAS_REEMBOLSO as readonly string[]).includes(l.forma_reembolso ?? '')
+      ? (l.forma_reembolso as FormaReembolso)
+      : null,
     valeId: l.vale_id == null ? null : String(l.vale_id),
     itens: itensDevolvidos(l.itens),
     motivo: l.motivo ?? '',
+    criadoEm: dataHoraLocal(l.criado_em),
+  }
+}
+
+interface LinhaCupom {
+  id: number
+  codigo: string
+  descricao: string | null
+  tipo: string
+  valor: number | string
+  valor_minimo: number | string
+  inicio: string | null
+  fim: string | null
+  limite_usos: number | null
+  usos: number
+  ativo: boolean
+  criado_em: string
+}
+
+function cupomDaLinha(l: LinhaCupom): Cupom {
+  return {
+    id: String(l.id),
+    codigo: l.codigo,
+    descricao: l.descricao ?? '',
+    tipo: l.tipo === 'valor' ? 'valor' : 'percentual',
+    valor: num(l.valor),
+    valorMinimo: num(l.valor_minimo),
+    inicio: l.inicio ? String(l.inicio).slice(0, 10) : null,
+    fim: l.fim ? String(l.fim).slice(0, 10) : null,
+    limiteUsos: l.limite_usos == null ? null : Number(l.limite_usos),
+    usos: Number(l.usos) || 0,
+    ativo: l.ativo !== false,
     criadoEm: dataHoraLocal(l.criado_em),
   }
 }
@@ -912,14 +959,18 @@ export function criarSupabaseSource(): GestaoDataSource {
             .order('id', { ascending: false })
             .range(de, ate),
         )
-      let linhas: LinhaVenda[]
-      try {
-        linhas = await ler(COLUNAS_VENDA)
-      } catch (e) {
-        // migração da Fase 4 ainda não aplicada: lê sem as colunas novas
-        if (!(e instanceof ErroGestao) || !ERRO_ESTRUTURA_ANTIGA.test(e.message)) throw e
-        linhas = await ler(COLUNAS_VENDA_BASE)
+      let linhas: LinhaVenda[] | null = null
+      // da estrutura mais nova para a mais antiga (migrações ainda não aplicadas)
+      const tentativas = [COLUNAS_VENDA_CUPOM, COLUNAS_VENDA, COLUNAS_VENDA_BASE]
+      for (const [i, colunas] of tentativas.entries()) {
+        try {
+          linhas = await ler(colunas)
+          break
+        } catch (e) {
+          if (i === tentativas.length - 1 || !(e instanceof ErroGestao) || !ERRO_ESTRUTURA_ANTIGA.test(e.message)) throw e
+        }
       }
+      if (!linhas) linhas = []
       return linhas.map((l) => vendaDoCrm(vendaCrmDaLinha(l)))
     },
 
@@ -959,9 +1010,18 @@ export function criarSupabaseSource(): GestaoDataSource {
     async listarTrocas() {
       const sb = await obterCliente()
       try {
-        const linhas = await paginar<LinhaTroca>((de, ate) =>
-          sb.from('trocas').select(COLUNAS_TROCA).order('data', { ascending: false }).order('id', { ascending: false }).range(de, ate),
-        )
+        const ler = (colunas: string) =>
+          paginar<LinhaTroca>((de, ate) =>
+            sb.from('trocas').select(colunas).order('data', { ascending: false }).order('id', { ascending: false }).range(de, ate),
+          )
+        let linhas: LinhaTroca[]
+        try {
+          linhas = await ler(`${COLUNAS_TROCA},forma_reembolso`)
+        } catch (e) {
+          // banco sem a migração dos cupons (20261211000000): lê sem a forma do reembolso
+          if (!(e instanceof ErroGestao && ERRO_ESTRUTURA_ANTIGA.test(e.message))) throw e
+          linhas = await ler(COLUNAS_TROCA)
+        }
         return linhas.map(trocaDaLinha)
       } catch (e) {
         if (e instanceof ErroGestao && ERRO_ESTRUTURA_ANTIGA.test(e.message)) throw new ErroGestao(MENSAGEM_SEM_FASE4, 501)
@@ -977,6 +1037,7 @@ export function criarSupabaseSource(): GestaoDataSource {
         motivo: limparTexto(input.motivo).slice(0, 300),
         itens: input.itens.map((i) => ({ item: i.item, quantidade: i.quantidade })),
         ...(input.resolucao ? { resolucao: input.resolucao } : {}),
+        ...(input.resolucao === 'reembolso' && input.formaReembolso ? { formaReembolso: input.formaReembolso } : {}),
         ...(input.tipo === 'troca'
           ? {
               pagamentoDiferenca: input.pagamentoDiferenca ?? 'pendente',
@@ -1040,6 +1101,48 @@ export function criarSupabaseSource(): GestaoDataSource {
       })
       if (!linha) throw new ErroGestao('Vale não encontrado.', 404)
       return valeDaLinha(linha)
+    },
+
+    async listarCupons() {
+      const sb = await obterCliente()
+      let r: { data: unknown; error: unknown }
+      try {
+        r = await sb.from('cupons').select(COLUNAS_CUPOM).order('ativo', { ascending: false }).order('id', { ascending: false }).limit(1000)
+      } catch (e) {
+        throw traduzirErroSupabase(e)
+      }
+      if (r.error) {
+        if (semFase4(r.error)) throw new ErroGestao(MENSAGEM_SEM_CUPONS, 501)
+        throw traduzirErroSupabase(r.error)
+      }
+      return ((r.data as LinhaCupom[] | null) ?? []).map(cupomDaLinha)
+    },
+
+    async salvarCupom(input: CupomInput, id?: string) {
+      const corpo = {
+        ...(id ? { id: idNumerico(id, 'Cupom') } : {}),
+        codigo: input.codigo.toUpperCase().replace(/\s+/g, ''),
+        descricao: limparTexto(input.descricao).slice(0, 120),
+        tipo: input.tipo,
+        valor: input.valor,
+        valorMinimo: input.valorMinimo || 0,
+        inicio: input.inicio || null,
+        fim: input.fim || null,
+        limiteUsos: input.limiteUsos ?? null,
+        ativo: input.ativo,
+      }
+      const sb = await obterCliente()
+      const linha = await executar<LinhaCupom | null>(() => sb.rpc('salvar_cupom', { p: corpo }), {
+        PGRST202: [MENSAGEM_SEM_CUPONS, 501],
+      })
+      if (!linha) throw new ErroGestao('Resposta inesperada do banco na nuvem.', 0)
+      return cupomDaLinha(linha)
+    },
+
+    async excluirCupom(id: string) {
+      const n = idNumerico(id, 'Cupom')
+      const sb = await obterCliente()
+      await executar<unknown>(() => sb.rpc('excluir_cupom', { p_id: n }), { PGRST202: [MENSAGEM_SEM_CUPONS, 501] })
     },
 
     async cancelarVenda(id) {

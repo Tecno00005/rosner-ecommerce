@@ -70,6 +70,9 @@ export function buildOrderMessage(order: Order): string {
   }
 
   const resumo = [`Valor total: ${brl(order.total)}`]
+  if (order.coupon && order.coupon.discount > 0) {
+    resumo.unshift(`Cupom ${order.coupon.code}: - ${brl(order.coupon.discount)}`)
+  }
   if (order.payment) resumo.push(`Forma de pagamento: ${PAYMENT_LABELS[order.payment]}`)
   if (recebimento) resumo.push(`Recebimento: ${recebimento}`)
   const nome = clean(order.customer.name)

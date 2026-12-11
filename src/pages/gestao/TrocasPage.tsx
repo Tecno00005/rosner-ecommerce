@@ -19,6 +19,7 @@ import { arred, dataValida } from '@/gestao/analytics'
 import { mensagemErro, useDadosGestao, useGestao } from '@/gestao/data/GestaoContext'
 import { formatarDataBR, hojeISO, ROTULO_PAGAMENTO } from '@/gestao/data/format'
 import type {
+  FormaReembolso,
   Pagamento,
   ProdutoGestao,
   ResolucaoTroca,
@@ -54,6 +55,13 @@ const ROTULO_STATUS_VALE: Record<StatusVale, string> = { ativo: 'Ativo', usado: 
 const TOM_STATUS_VALE: Record<StatusVale, TomBadge> = { ativo: 'ok', usado: 'neutro', cancelado: 'perigo' }
 /** Formas para pagar a diferença na hora (crediário pede data; 'pendente' = ordem em aberto). */
 const FORMAS_DIFERENCA: Pagamento[] = ['pix', 'credito', 'debito', 'dinheiro', 'boleto', 'crediario']
+const ROTULO_FORMA_REEMBOLSO: Record<FormaReembolso, string> = {
+  pix: 'Pix',
+  dinheiro: 'Dinheiro',
+  credito: 'Estorno no cartão de crédito',
+  debito: 'Estorno no cartão de débito',
+  outro: 'Outra forma',
+}
 
 const precoVigente = (p: ProdutoGestao) => (p.precoPromo != null && p.precoPromo < p.preco ? p.precoPromo : p.preco)
 /** Nº do item na venda (o banco numera 1, 2, …). */
@@ -98,7 +106,8 @@ export default function TrocasPage() {
   const [qtds, setQtds] = useState<Record<number, number>>({})
   const [motivo, setMotivo] = useState('')
   const [resolucaoDev, setResolucaoDev] = useState<'reembolso' | 'vale_presente'>('reembolso')
-  const [resolucaoCredito, setResolucaoCredito] = useState<'vale_presente' | 'desconto'>('vale_presente')
+  const [resolucaoCredito, setResolucaoCredito] = useState<'reembolso' | 'vale_presente' | 'desconto'>('vale_presente')
+  const [formaReembolso, setFormaReembolso] = useState<FormaReembolso>('pix')
   const [pagDiferenca, setPagDiferenca] = useState<Pagamento | 'pendente'>('pendente')
   const [recebimento, setRecebimento] = useState('')
   const [novos, setNovos] = useState<NovoItem[]>([])
@@ -244,7 +253,10 @@ export default function TrocasPage() {
         .map((i, idx) => ({ item: numItem(i, idx), quantidade: Math.min(qtds[numItem(i, idx)] ?? 0, restante(i)) }))
         .filter((i) => i.quantidade > 0),
     }
-    if (tipo === 'devolucao') input.resolucao = resolucaoDev
+    if (tipo === 'devolucao') {
+      input.resolucao = resolucaoDev
+      if (resolucaoDev === 'reembolso') input.formaReembolso = formaReembolso
+    }
     else {
       input.novos = novos.map((n) => {
         const p = porProduto.get(n.produtoId)!
@@ -261,7 +273,10 @@ export default function TrocasPage() {
       if (diferenca > 0) {
         input.pagamentoDiferenca = pagDiferenca
         if (pagDiferenca === 'crediario') input.recebimentoPrevisto = recebimento
-      } else if (diferenca < 0) input.resolucao = resolucaoCredito
+      } else if (diferenca < 0) {
+        input.resolucao = resolucaoCredito
+        if (resolucaoCredito === 'reembolso') input.formaReembolso = formaReembolso
+      }
     }
     setSalvando(true)
     setErroForm(null)
@@ -459,6 +474,9 @@ export default function TrocasPage() {
                 </label>
               ))}
             </div>
+            {resolucaoDev === 'reembolso' && (
+              <SeletorFormaReembolso valor={formaReembolso} onChange={setFormaReembolso} valorReembolso={calculo.valor} />
+            )}
           </Card>
         )}
 
@@ -569,7 +587,15 @@ export default function TrocasPage() {
                 <dd>− {formatBRL(calculo.valor)}</dd>
               </div>
               <div className="gst-venda-totais__total">
-                <dt>{diferenca > 0 ? 'Cliente paga' : diferenca < 0 ? 'Crédito do cliente' : 'Diferença'}</dt>
+                <dt>
+                  {diferenca > 0
+                    ? 'Cliente paga'
+                    : diferenca < 0
+                      ? resolucaoCredito === 'reembolso'
+                        ? 'Devolver ao cliente'
+                        : 'Crédito do cliente'
+                      : 'Diferença'}
+                </dt>
                 <dd>{formatBRL(Math.abs(diferenca))}</dd>
               </div>
             </dl>
@@ -593,13 +619,14 @@ export default function TrocasPage() {
               <div className="gst-trocas-tipo">
                 {(
                   [
+                    ['reembolso', 'Devolver a diferença', 'O valor que sobrou volta ao cliente (Pix, dinheiro ou estorno).'],
                     ['vale_presente', 'Vale-presente', 'Código de vale com o valor que sobrou.'],
                     ['desconto', 'Crédito de desconto', 'Desconto guardado para a próxima compra do cliente.'],
                   ] as const
                 ).map(([valor, rotulo, texto]) => (
                   <label key={valor} className={cx('gst-trocas-opcao', resolucaoCredito === valor && 'is-ativo')}>
                     <input type="radio" name="resolucaoCredito" checked={resolucaoCredito === valor} onChange={() => setResolucaoCredito(valor)} />
-                    <Gift size={18} aria-hidden />
+                    {valor === 'reembolso' ? <RotateCcw size={18} aria-hidden /> : <Gift size={18} aria-hidden />}
                     <span>
                       <strong>{rotulo}</strong>
                       <small>{texto}</small>
@@ -607,6 +634,9 @@ export default function TrocasPage() {
                   </label>
                 ))}
               </div>
+            )}
+            {novos.length > 0 && diferenca < 0 && resolucaoCredito === 'reembolso' && (
+              <SeletorFormaReembolso valor={formaReembolso} onChange={setFormaReembolso} valorReembolso={-diferenca} />
             )}
           </Card>
         )}
@@ -638,6 +668,13 @@ export default function TrocasPage() {
               Venda nova da troca: <Link to={`/gestao/vendas?venda=${encodeURIComponent(resultado.vendaNova.id)}`}>{resultado.vendaNova.id}</Link> ·{' '}
               {formatBRL(resultado.vendaNova.total)} · {ROTULO_RESOLUCAO[resultado.troca.resolucao]}
               {resultado.troca.resolucao === 'pagamento_pendente' && ` (${formatBRL(resultado.troca.diferenca)} a receber)`}
+            </p>
+          )}
+          {resultado.troca.resolucao === 'reembolso' && (
+            <p>
+              <RotateCcw size={15} aria-hidden /> Devolver ao cliente:{' '}
+              <strong>{formatBRL(Math.abs(resultado.troca.tipo === 'troca' ? resultado.troca.diferenca : resultado.troca.valorDevolvido))}</strong>
+              {resultado.troca.formaReembolso && ` via ${ROTULO_FORMA_REEMBOLSO[resultado.troca.formaReembolso].toLowerCase()}`}.
             </p>
           )}
           {resultado.vale && (
@@ -707,6 +744,13 @@ export default function TrocasPage() {
                       <td data-label="Novo" className="gst-num">{t.tipo === 'troca' ? formatBRL(t.valorNovo) : '-'}</td>
                       <td data-label="Resolução">
                         <StatusBadge tom={TOM_RESOLUCAO[t.resolucao]}>{ROTULO_RESOLUCAO[t.resolucao]}</StatusBadge>
+                        {t.resolucao === 'reembolso' && (
+                          <span className="gst-venda-sub">
+                            {' '}
+                            {formatBRL(Math.abs(t.tipo === 'troca' ? t.diferenca : t.valorDevolvido))}
+                            {t.formaReembolso && ` · ${ROTULO_FORMA_REEMBOLSO[t.formaReembolso]}`}
+                          </span>
+                        )}
                         {vale && <code className="gst-trocas-codigo">{vale.codigo}</code>}
                       </td>
                     </tr>
@@ -765,5 +809,30 @@ export default function TrocasPage() {
         )}
       </Card>
     </>
+  )
+}
+
+/** Forma do reembolso (devolução ou diferença de troca devolvida ao cliente). */
+function SeletorFormaReembolso({
+  valor,
+  onChange,
+  valorReembolso,
+}: {
+  valor: FormaReembolso
+  onChange: (v: FormaReembolso) => void
+  valorReembolso: number
+}) {
+  return (
+    <div className="gst-venda-grid2">
+      <Campo rotulo={`Como devolver ${formatBRL(valorReembolso)} ao cliente`}>
+        <select className="gst-select" value={valor} onChange={(e) => onChange(e.target.value as FormaReembolso)}>
+          {(Object.keys(ROTULO_FORMA_REEMBOLSO) as FormaReembolso[]).map((f) => (
+            <option key={f} value={f}>
+              {ROTULO_FORMA_REEMBOLSO[f]}
+            </option>
+          ))}
+        </select>
+      </Campo>
+    </div>
   )
 }

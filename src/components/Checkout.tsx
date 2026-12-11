@@ -16,6 +16,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { SITE } from '@/config/site'
 import { recarregarCatalogo } from '@/catalog/loader'
 import { useCart } from '@/context/CartContext'
+import { useCoupon } from '@/context/CouponContext'
 import { lerConexao } from '@/gestao/data/conexao'
 import { ErroGestao } from '@/gestao/data/types'
 import { registrarPedidoNaNuvem, registrarVendaDoSite } from '@/gestao/data/vendaSite'
@@ -33,6 +34,7 @@ import {
 } from '@/utils/validators'
 import { DELIVERY_LABELS, PAYMENT_LABELS, PICKUP_ADDRESS, whatsappOrderUrl } from '@/utils/whatsapp'
 import Button from '@/components/ui/Button'
+import CouponField from '@/components/ui/CouponField'
 import SmartImage from '@/components/ui/SmartImage'
 
 const EMPTY: CheckoutData = {
@@ -240,6 +242,7 @@ function ChoiceGroup<T extends string>({ name, legend, value, options, error, on
 export default function Checkout() {
   const navigate = useNavigate()
   const { lines, subtotal, savings, count, clear } = useCart()
+  const coupon = useCoupon()
   const [form, setForm] = useState<CheckoutData>(EMPTY)
   const [choices, setChoices] = useState<CheckoutChoices>(NO_CHOICES)
   const [touched, setTouched] = useState<Touched>({})
@@ -271,7 +274,9 @@ export default function Checkout() {
   const isDelivery = delivery === 'entrega'
   /** A loja não cobra frete: entrega só em Imbituva, sem custo, ou retirada na loja. */
   const shipping = 0
-  const total = subtotal + shipping
+  /** Cupom de desconto: o banco confere e recalcula no pedido. */
+  const couponDiscount = coupon.cupom ? coupon.desconto : 0
+  const total = Math.max(0, Math.round((subtotal - couponDiscount + shipping) * 100) / 100)
 
   const set =
     (key: keyof CheckoutData, mask?: (v: string) => string) => (e: ChangeEvent<HTMLInputElement>) => {
@@ -292,6 +297,8 @@ export default function Checkout() {
   /** Conclui o pedido: guarda, mostra a confirmação, esvazia a sacola e leva ao WhatsApp da loja. */
   const concluir = (order: Order, registro?: Promise<unknown>) => {
     writeJSON(SITE.storage.lastOrder, order)
+    // cupom usado neste pedido: sai da sacola
+    if (order.coupon) coupon.remover()
     // só navega/redireciona se o checkout ainda estiver aberto (o usuário pode ter saído)
     if (activeRef.current) {
       navigate(`/pedido/${order.id}`, { replace: true })
@@ -340,6 +347,8 @@ export default function Checkout() {
       salvarPendente({ id: order.id, signature: ambiguo ? '' : signature, incerto })
       // recusa por estoque/produto indisponível: atualiza o catálogo para a sacola se ajustar
       if (status === 400 || status === 404 || status === 409) void recarregarCatalogo()
+      // recusa por causa do cupom (expirou, esgotou...): confere de novo e o tira se não vale mais
+      if (order.coupon && err instanceof Error && /cupom/i.test(err.message)) void coupon.revalidar()
       falhar(err instanceof Error && err.message ? err.message : 'Não foi possível registrar o pedido. Tente novamente.')
       return
     }
@@ -398,6 +407,7 @@ export default function Checkout() {
             customer,
             payment,
             deliveryMethod,
+            couponDiscount > 0 ? coupon.cupom?.codigo : '',
             lines.map((l) => [l.product.id, l.size, l.color, l.quantity, l.unitPrice]),
           ])
         : ''
@@ -424,6 +434,7 @@ export default function Checkout() {
         total,
         payment,
         delivery: deliveryMethod,
+        ...(coupon.cupom && couponDiscount > 0 ? { coupon: { code: coupon.cupom.codigo, discount: couponDiscount } } : {}),
       }
       if (cloud) {
         // Banco na nuvem: o pedido só é concluído depois que o banco confirmar (estoque, preço).
@@ -692,11 +703,18 @@ export default function Checkout() {
                 <dd>− {formatBRL(savings)}</dd>
               </div>
             )}
+            {coupon.cupom && couponDiscount > 0 && (
+              <div className="totals__save">
+                <dt>Cupom {coupon.cupom.codigo}</dt>
+                <dd>− {formatBRL(couponDiscount)}</dd>
+              </div>
+            )}
             <div className="totals__total">
               <dt>Total</dt>
               <dd>{formatBRL(total)}</dd>
             </div>
           </dl>
+          <CouponField className="summary__coupon" />
           <p className="summary__installments">
             {choices.payment === 'pix'
               ? 'Pix: aprovação imediata e produto reservado'

@@ -180,6 +180,7 @@ export function vendaDoCrm(v: VendaCRM): Venda {
     valorDevolvido: num(v.valorDevolvido),
     trocaOrigemId: v.trocaOrigemId == null ? null : str(v.trocaOrigemId),
     creditoTroca: num(v.creditoTroca),
+    cupom: str(v.cupom) || null,
     itens: (Array.isArray(v.itens) ? v.itens : []).map((i, idx) => ({
       item: Number.isInteger(Number(i.item)) && Number(i.item) > 0 ? Number(i.item) : idx + 1,
       produtoId: produtoIdDoCrm(i.produtoId),

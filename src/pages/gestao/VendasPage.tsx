@@ -644,7 +644,7 @@ function DetalheVenda({ venda: v }: { venda: Venda }) {
         </div>
         {v.desconto > 0 && (
           <div>
-            <dt>Desconto</dt>
+            <dt>{v.cupom ? `Desconto · cupom ${v.cupom}` : 'Desconto'}</dt>
             <dd>− {formatBRL(v.desconto)}</dd>
           </div>
         )}

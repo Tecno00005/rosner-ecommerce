@@ -127,4 +127,6 @@ export interface Order {
   payment?: PaymentMethod
   /** Ausente em pedidos salvos por versões antigas do site. */
   delivery?: DeliveryMethod
+  /** Cupom de desconto aplicado (o total já tem o desconto). */
+  coupon?: { code: string; discount: number }
 }
